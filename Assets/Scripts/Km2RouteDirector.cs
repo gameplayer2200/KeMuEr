@@ -251,6 +251,35 @@ public class Km2RouteDirector : MonoBehaviour
     /// <summary>当前帧的库位判定结果。</summary>
     public BayJudgeResult BayState { get { return _bay; } }
 
+    /// <summary>正在做库位判定，且已经走到库位那一格（倒车雷达据此工作）。</summary>
+    public bool BayMarginActive
+    {
+        get
+        {
+            if (!_active || _ended || stages == null) return false;
+            if (_stage < 0 || _stage >= stages.Length) return false;
+            var s = stages[_stage];
+            return s.bayPointIndex >= 0 && _point == s.bayPointIndex;
+        }
+    }
+
+    /// <summary>车身四角离库边的最小余量（米，负数 = 已越界）。</summary>
+    public float BayMargin { get { return _bay.minMargin; } }
+
+    /// <summary>正在跑压线判定（直角转弯 / 曲线行驶），且车轮已经进入过车道。</summary>
+    public bool LaneMarginActive
+    {
+        get
+        {
+            if (!_active || _ended || stages == null) return false;
+            if (_stage < 0 || _stage >= stages.Length) return false;
+            return stages[_stage].lane != null && _laneEntered;
+        }
+    }
+
+    /// <summary>车轮离车道边线的最小余量（米，负数 = 已压线）。</summary>
+    public float LaneMargin { get { return _laneMargin; } }
+
     void OnEnable()
     {
         TutorialDirector.Completed += OnTutorialCompleted;
@@ -357,7 +386,9 @@ public class Km2RouteDirector : MonoBehaviour
         RestoreDriving();
         ExamActive = true;
         RefreshStopMarkers();
-        ShowToast((practiceMode ? "练习开始：" : "科目二开始：") + "1 倒车入库");
+        ShowToast(practiceMode
+            ? "练习开始：1 倒车入库（绿+红长按选关）"
+            : "科目二开始：1 倒车入库");
         AudioDirector.Say(VoiceLines.Km2Start);
         if (stages != null && stages.Length > 0) AudioDirector.Say(VoiceLines.StageKey(stages[0].number));
     }

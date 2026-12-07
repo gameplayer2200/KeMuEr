@@ -61,6 +61,7 @@ public static class CarInputMap
             "键盘 " + KeyLabel(CarAction.Drive) + " / 手柄" + JoyLabel(input, CarAction.Drive) + " = 前进挡        " +
             "键盘 " + KeyLabel(CarAction.Reverse) + " / 手柄" + JoyLabel(input, CarAction.Reverse) + " = 倒挡\n" +
             "键盘 " + KeyLabel(CarAction.Handbrake) + " / 手柄" + JoyLabel(input, CarAction.Handbrake) + " = 手刹        " +
-            "键盘 " + KeyLabel(CarAction.Camera) + " / 手柄" + JoyLabel(input, CarAction.Camera) + " = 切视角";
+            "键盘 " + KeyLabel(CarAction.Camera) + " / 手柄" + JoyLabel(input, CarAction.Camera) + " = 切视角\n" +
+            "手柄 绿+红 长按 = 练习选关（摇杆 ↑↓ 选，绿键确认，红键关闭）";
     }
 }

@@ -7479,6 +7479,8 @@ MonoBehaviour:
   menuKey: 96
   enableQuickSelect: 1
   tutorialSceneName: Test
+  padMenuHoldSeconds: 1
+  padNavInterval: 0.22
 --- !u!1001 &594196448
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15495,20 +15497,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d74fdec3fe64af459b0fc6ad6f9e773, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  profile: 0
+  profile: 3
   steerAxisCandidates:
   - Stick X
   - Stick X2
   throttleAxisCandidates:
   - Stick Y
   - Stick Y2
-  buttonReverse: 0
-  buttonDrive: 1
-  buttonHandbrake: 2
-  buttonCamera: 4
+  buttonReverse: 9
+  buttonDrive: 3
+  buttonHandbrake: 6
+  buttonCamera: 0
   deadzone: 0.08
   invertSteer: 0
-  invertThrottle: 0
+  invertThrottle: 1
   useJoystick: 1
   calibrateSeconds: 0.4
   scanHoldSeconds: 1.5

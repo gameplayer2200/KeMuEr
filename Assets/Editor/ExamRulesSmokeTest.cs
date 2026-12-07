@@ -242,6 +242,42 @@ public static class ExamRulesSmokeTest
                     Require(!again.IsEnded, "重开后成绩单还挂着");
                     Require(again.Score.TotalDeducted == 0, "重开后扣分没清零：" + again.Score.TotalDeducted);
                 }
+
+                Note("· 切到练习场景，检查手柄组合键选关的冻结/恢复");
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Test");
+                NextStep(6, now);
+                break;
+
+            case 6: // 练习场：打开手柄选关应冻结驾驶，关闭后恢复
+                if (since < 2.0f) return;
+                var lm = UnityEngine.Object.FindObjectOfType<LevelManager>();
+                var car6 = UnityEngine.Object.FindObjectOfType<CarController>();
+                Require(lm != null, "练习场景里找不到 LevelManager");
+                Require(car6 != null, "练习场景里找不到 CarController");
+                if (lm != null && car6 != null)
+                {
+                    var open = typeof(LevelManager).GetMethod("OpenPadMenu",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var close = typeof(LevelManager).GetMethod("ClosePadMenu",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var openField = typeof(LevelManager).GetField("_padMenuOpen",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                    Require(open != null && close != null && openField != null, "找不到手柄选关的私有方法");
+                    if (open != null && close != null && openField != null)
+                    {
+                        open.Invoke(lm, null);
+                        bool menuOpen = (bool)openField.GetValue(lm);
+                        Note("· 打开选关：menuOpen=" + menuOpen + " 车辆可操作=" + car6.DrivingEnabled);
+                        Require(menuOpen, "调用 OpenPadMenu 后菜单没打开");
+                        Require(!car6.DrivingEnabled, "选关打开后车辆没有被冻结输入");
+
+                        close.Invoke(lm, null);
+                        Note("· 关闭选关：车辆可操作=" + car6.DrivingEnabled);
+                        Require(!(bool)openField.GetValue(lm), "调用 ClosePadMenu 后菜单没关闭");
+                        Require(car6.DrivingEnabled, "关闭选关后没有恢复驾驶输入");
+                    }
+                }
                 Stop();
                 break;
         }

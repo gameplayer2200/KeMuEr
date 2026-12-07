@@ -94,6 +94,7 @@ public class CarInput : MonoBehaviour, IDrivingInput
     // 设备轮询（避免每帧 GetJoystickNames 产生 GC）
     float _pollTimer;
     string[] _joyNames = new string[0];
+    string _lastDeviceSignature = "";
 
     // 扫描模式（BeginScan 时按当前是否有空余键重建：切视角没绑就只扫三步）
     static readonly CarAction[] FullScanOrder =
@@ -206,6 +207,20 @@ public class CarInput : MonoBehaviour, IDrivingInput
             if (!string.IsNullOrEmpty(_joyNames[i])) count++;
 
         JoystickConnected = useJoystick && count > 0;
+
+        // 设备插拔后自动重新识别布局：Auto 模式下，插上四键板子会自动切到 0/3/6/9 的键位
+        string signature = string.Join("|", _joyNames);
+        if (signature != _lastDeviceSignature)
+        {
+            _lastDeviceSignature = signature;
+            if (profile == ControlProfileKind.Auto)
+            {
+                ApplyProfile();
+                ProbeAxes();
+                _calibrated = !JoystickAxesOk;
+                Debug.Log("[输入] 检测到设备变化，重新识别布局 → " + CurrentProfileName);
+            }
+        }
     }
 
     /// <summary>依次尝试候选轴名，第一个能读到的胜出。读不到就退回键盘。</summary>
@@ -484,6 +499,18 @@ public class CarInput : MonoBehaviour, IDrivingInput
             case CarAction.Handbrake: buttonHandbrake = index; break;
             case CarAction.Camera: buttonCamera = index; break;
         }
+    }
+
+    /// <summary>手柄上某个动作对应的键现在是不是按着（组合键用）。</summary>
+    public bool IsButtonHeld(CarAction action)
+    {
+        return JoyHeld(GetButtonIndex(action));
+    }
+
+    /// <summary>手柄上某个动作对应的键这一帧是不是刚按下（菜单确认/退出用）。</summary>
+    public bool IsButtonDown(CarAction action)
+    {
+        return JoyDown(GetButtonIndex(action));
     }
 
     bool JoyDown(int index)
