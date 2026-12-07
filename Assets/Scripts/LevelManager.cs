@@ -1,16 +1,15 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 测试用选关管理器：让测试时不用从头跑，直接跳到想测的关卡。
 ///
-/// 按键：
-///   ` 键(反引号)  → 打开/关闭选关菜单
-///   菜单打开时：
-///     数字 0      → 第一关（教学）
-///     数字 1..5   → 科目二对应科目（1倒车入库 2侧方 3坡道 4直角 5曲线）
+/// 城市练习场是自由选关：任何时候直接按数字即可。
+///   0      → 第一关（按键教学）
+///   1..5   → 科目二对应科目（1倒车入库 2侧方 3坡道 4直角 5曲线）
+/// 正式考场里数字键默认不生效，避免误跳（按 ` 打开菜单后才响应）。
 ///
-/// 注意：数字跳关只在菜单打开时生效。菜单关着时 1 键归 CarInput 的「前进挡」，
-/// 两者不抢同一个键。
+/// 数字键和驾驶键不冲突：前进挡已经从 1 改到 E。
 ///
 /// 纯测试工具，正式打包时可在场景里禁用本组件（或由构建脚本剔除）。
 /// </summary>
@@ -25,6 +24,9 @@ public class LevelManager : MonoBehaviour
 
     [Tooltip("是否启用数字键快捷跳关。")]
     public bool enableQuickSelect = true;
+
+    [Tooltip("第一关（按键教学）所在场景名。考场场景里按 0 回教学关时用。")]
+    public string tutorialSceneName = "Test";
 
     bool _menuVisible;
 
@@ -50,11 +52,8 @@ public class LevelManager : MonoBehaviour
     /// <summary>
     /// 数字选关是开发期工具，只编译进编辑器版本。
     ///
-    /// 自制手柄只有「一个摇杆 + 四个按键」（倒挡/前进挡/手刹/切视角），
-    /// 打包后玩家按不到数字键，所以正式包里必须整段不存在。
-    ///
-    /// 1 键在 CarInput 里是「前进挡」，为了不抢，数字跳关只在菜单打开时才生效：
-    /// 菜单关着时 1~5 全是换挡/无效键，想跳关先按 ` 打开菜单。
+    /// 城市练习场自由选关：数字键直接生效，不用先开菜单。
+    /// 正式考场里只保留 ` 菜单，数字要菜单打开才生效，防止开车时误按跳关。
     /// </summary>
     void UpdateDebugKeys()
     {
@@ -63,10 +62,11 @@ public class LevelManager : MonoBehaviour
             _menuVisible = !_menuVisible;
         }
 
-        if (!_menuVisible) return;
-        if (!enableQuickSelect) return;
-
         Resolve();
+        bool practice = exam != null && exam.practiceMode;
+
+        if (!enableQuickSelect) return;
+        if (!practice && !_menuVisible) return;
 
         // 数字键 1..5 直接跳科目二对应科目
         if (Input.GetKeyDown(KeyCode.Alpha1)) Jump(0);
@@ -84,13 +84,24 @@ public class LevelManager : MonoBehaviour
     void Jump(int stageIndex)
     {
         if (exam == null) { Resolve(); if (exam == null) return; }
-        exam.JumpToStage(stageIndex);
+        // 练习场在本场景内跳科目；正式考场才需要加载场景
+        if (!exam.practiceMode && !string.IsNullOrEmpty(exam.examSceneName)) exam.LoadExamScene(stageIndex);
+        else exam.JumpToStage(stageIndex);
         _menuVisible = false;
     }
 
     void JumpToTutorial()
     {
-        if (tutorial == null) { Resolve(); if (tutorial == null) return; }
+        if (tutorial == null) Resolve();
+
+        // 考场场景里没有教学导演：直接回教学场景
+        if (tutorial == null)
+        {
+            if (!string.IsNullOrEmpty(tutorialSceneName)) SceneManager.LoadScene(tutorialSceneName);
+            _menuVisible = false;
+            return;
+        }
+
         if (exam != null && (exam.IsActive || exam.IsEnded)) exam.FinishExamForMenu();
         tutorial.RestartFromMenu();
         _menuVisible = false;
@@ -116,7 +127,7 @@ public class LevelManager : MonoBehaviour
         if (!_menuVisible) return;
         EnsureStyles();
 
-        float w = 360f, h = 300f;
+        float w = 360f, h = 326f;
         Rect panel = new Rect(24f, 24f, w, h);
         var old = GUI.color;
         GUI.color = new Color(0.03f, 0.04f, 0.06f, 0.90f);
@@ -135,6 +146,6 @@ public class LevelManager : MonoBehaviour
         GUI.Label(new Rect(x, y, w - 36f, 22f), "[5]  曲线行驶", _key); y += 26f;
 
         y += 8f;
-        GUI.Label(new Rect(x, y, w - 36f, 22f), "按 ` 关闭菜单", _row);
+        GUI.Label(new Rect(x, y, w - 36f, 22f), "练习场可直接按数字；按 ` 关闭菜单", _row);
     }
 }

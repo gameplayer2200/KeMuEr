@@ -2183,54 +2183,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5249962266342013313, guid: 0cc8a06d3a3346548bb4bb92ee2a569c, type: 3}
   m_PrefabInstance: {fileID: 75105700}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &76097133
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 76097134}
-  - component: {fileID: 76097135}
-  m_Layer: 0
-  m_Name: KM2_LevelManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &76097134
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 76097133}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1973750796}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &76097135
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 76097133}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 925cdeedd5331b14a90247ef78aac53d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  tutorial: {fileID: 1736473789}
-  exam: {fileID: 439324408}
-  menuKey: 96
-  enableQuickSelect: 1
 --- !u!1001 &78273137
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4347,7 +4299,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &168573041
 Transform:
   m_ObjectHideFlags: 0
@@ -4393,7 +4345,7 @@ Transform:
   m_GameObject: {fileID: 169284653}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.75, y: 1.91, z: -23.3}
+  m_LocalPosition: {x: 2.9, y: 1.91, z: -23.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5970,7 +5922,7 @@ Transform:
   m_GameObject: {fileID: 240308326}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: -0.7071068}
-  m_LocalPosition: {x: 4.75, y: 1.91, z: -23.3}
+  m_LocalPosition: {x: 2.9, y: 1.91, z: -23.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7459,6 +7411,7 @@ MonoBehaviour:
   exam: {fileID: 439324408}
   menuKey: 96
   enableQuickSelect: 1
+  tutorialSceneName: Test
 --- !u!1001 &319076878
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10488,6 +10441,9 @@ MonoBehaviour:
   car: {fileID: 1791813730}
   examStart: {fileID: 1225668718}
   teleportOnTutorialComplete: 1
+  examSceneName: Km2_Exam
+  autoBegin: 0
+  practiceMode: 1
   stages:
   - number: 1
     title: "\u5012\u8F66\u5165\u5E93"
@@ -10502,11 +10458,31 @@ MonoBehaviour:
       R \u6321\u628A\u8F66\u5012\u8FDB\u5DE6\u4FA7\u5E93\u4F4D\u3002\u5165\u4F4D\u540E\u8981\u540C\u65F6\u6EE1\u8DB3\uFF1A\u56DB\u4E2A\u89D2\u90FD\u5728\u5E93\u5185\u3001\u8F66\u8EAB\u6446\u6B63\u3001\u505C\u7A33\u3002\u518D\u6302\u524D\u8FDB\u6321\u5F00\u8D70\u3002"
     bayPointIndex: 2
     bayCenter: {fileID: 169284654}
-    baySize: {x: 2.6, y: 5.62}
+    baySize: {x: 2.6, y: 5.2}
     bayYawDeg: 90
     bayAlignToleranceDeg: 8
     bayEdgeTolerance: 0.05
     bayRequireReverse: 1
+    bayLineFatal: 1
+    timeLimitSeconds: 0
+    midStopSeconds: 2
+    midStopPenalty: 5
+    lane: {fileID: 0}
+    laneGraceSeconds: 0.25
+    requireStopAtPoint: 0
+    stopPointIndex: 1
+    stopLine: {fileID: 0}
+    rightEdgeLine: {fileID: 0}
+    stopFrontOk: 0.3
+    stopFrontBad: 0.5
+    stopFrontPenalty: 10
+    edgeOk: 0.3
+    edgeBad: 0.5
+    edgePenalty: 10
+    startTimeoutSeconds: 30
+    rollbackFatal: 0.3
+    rollbackPenalty: 10
+    stallPenalty: 10
   - number: 2
     title: "\u4FA7\u65B9\u505C\u8F66"
     points:
@@ -10524,6 +10500,26 @@ MonoBehaviour:
     bayAlignToleranceDeg: 8
     bayEdgeTolerance: 0.05
     bayRequireReverse: 1
+    bayLineFatal: 1
+    timeLimitSeconds: 0
+    midStopSeconds: 2
+    midStopPenalty: 5
+    lane: {fileID: 0}
+    laneGraceSeconds: 0.25
+    requireStopAtPoint: 0
+    stopPointIndex: 1
+    stopLine: {fileID: 0}
+    rightEdgeLine: {fileID: 0}
+    stopFrontOk: 0.3
+    stopFrontBad: 0.5
+    stopFrontPenalty: 10
+    edgeOk: 0.3
+    edgeBad: 0.5
+    edgePenalty: 10
+    startTimeoutSeconds: 30
+    rollbackFatal: 0.3
+    rollbackPenalty: 10
+    stallPenalty: 10
   - number: 3
     title: "\u5761\u9053\u5B9A\u70B9\u505C\u8F66\u548C\u8D77\u6B65"
     points:
@@ -10541,6 +10537,26 @@ MonoBehaviour:
     bayAlignToleranceDeg: 8
     bayEdgeTolerance: 0.05
     bayRequireReverse: 1
+    bayLineFatal: 1
+    timeLimitSeconds: 0
+    midStopSeconds: 2
+    midStopPenalty: 5
+    lane: {fileID: 0}
+    laneGraceSeconds: 0.25
+    requireStopAtPoint: 0
+    stopPointIndex: 1
+    stopLine: {fileID: 0}
+    rightEdgeLine: {fileID: 0}
+    stopFrontOk: 0.3
+    stopFrontBad: 0.5
+    stopFrontPenalty: 10
+    edgeOk: 0.3
+    edgeBad: 0.5
+    edgePenalty: 10
+    startTimeoutSeconds: 30
+    rollbackFatal: 0.3
+    rollbackPenalty: 10
+    stallPenalty: 10
   - number: 4
     title: "\u76F4\u89D2\u8F6C\u5F2F"
     points:
@@ -10558,6 +10574,26 @@ MonoBehaviour:
     bayAlignToleranceDeg: 8
     bayEdgeTolerance: 0.05
     bayRequireReverse: 1
+    bayLineFatal: 1
+    timeLimitSeconds: 0
+    midStopSeconds: 2
+    midStopPenalty: 5
+    lane: {fileID: 0}
+    laneGraceSeconds: 0.25
+    requireStopAtPoint: 0
+    stopPointIndex: 1
+    stopLine: {fileID: 0}
+    rightEdgeLine: {fileID: 0}
+    stopFrontOk: 0.3
+    stopFrontBad: 0.5
+    stopFrontPenalty: 10
+    edgeOk: 0.3
+    edgeBad: 0.5
+    edgePenalty: 10
+    startTimeoutSeconds: 30
+    rollbackFatal: 0.3
+    rollbackPenalty: 10
+    stallPenalty: 10
   - number: 5
     title: "\u66F2\u7EBF\u884C\u9A76"
     points:
@@ -10577,6 +10613,26 @@ MonoBehaviour:
     bayAlignToleranceDeg: 8
     bayEdgeTolerance: 0.05
     bayRequireReverse: 1
+    bayLineFatal: 1
+    timeLimitSeconds: 0
+    midStopSeconds: 2
+    midStopPenalty: 5
+    lane: {fileID: 0}
+    laneGraceSeconds: 0.25
+    requireStopAtPoint: 0
+    stopPointIndex: 1
+    stopLine: {fileID: 0}
+    rightEdgeLine: {fileID: 0}
+    stopFrontOk: 0.3
+    stopFrontBad: 0.5
+    stopFrontPenalty: 10
+    edgeOk: 0.3
+    edgeBad: 0.5
+    edgePenalty: 10
+    startTimeoutSeconds: 30
+    rollbackFatal: 0.3
+    rollbackPenalty: 10
+    stallPenalty: 10
   stopSpeed: 0.42
   stopHoldSeconds: 0.6
   arriveHoldSeconds: 0.15
@@ -12126,7 +12182,7 @@ Transform:
   m_GameObject: {fileID: 546023018}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.75, y: 1.91, z: -23.3}
+  m_LocalPosition: {x: 2.9, y: 1.91, z: -23.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -13735,8 +13791,8 @@ Transform:
   m_GameObject: {fileID: 624403270}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.75, y: 1.93, z: -27.8}
-  m_LocalScale: {x: 5.62, y: 0.02, z: 0.12}
+  m_LocalPosition: {x: 2.9, y: 1.93, z: -27.8}
+  m_LocalScale: {x: 5.2, y: 0.02, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880602588}
@@ -18473,8 +18529,8 @@ Transform:
   m_GameObject: {fileID: 799637464}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.75, y: 1.93, z: -24.6}
-  m_LocalScale: {x: 5.62, y: 0.02, z: 0.12}
+  m_LocalPosition: {x: 2.9, y: 1.93, z: -24.6}
+  m_LocalScale: {x: 5.2, y: 0.02, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880602588}
@@ -28606,8 +28662,8 @@ Transform:
   m_GameObject: {fileID: 1353579357}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.75, y: 1.93, z: -25.2}
-  m_LocalScale: {x: 5.62, y: 0.02, z: 0.12}
+  m_LocalPosition: {x: 2.9, y: 1.93, z: -25.2}
+  m_LocalScale: {x: 5.2, y: 0.02, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880602588}
@@ -28677,7 +28733,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1363611851
 Transform:
   m_ObjectHideFlags: 0
@@ -30851,7 +30907,7 @@ Transform:
   m_GameObject: {fileID: 1455825078}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2, y: 1.93, z: -28}
+  m_LocalPosition: {x: 0.3, y: 1.93, z: -28}
   m_LocalScale: {x: 0.12, y: 0.02, z: 16.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37952,8 +38008,8 @@ Transform:
   m_GameObject: {fileID: 1770936777}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.5, y: 1.93, z: -20}
-  m_LocalScale: {x: 5.12, y: 0.02, z: 0.12}
+  m_LocalPosition: {x: -1.35, y: 1.93, z: -20}
+  m_LocalScale: {x: 3.3, y: 0.02, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880602588}
@@ -38218,7 +38274,7 @@ Transform:
   m_GameObject: {fileID: 1774634198}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.8, y: 4.2, z: -23.3}
+  m_LocalPosition: {x: 2.95, y: 4.2, z: -23.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -39944,8 +40000,8 @@ Transform:
   m_GameObject: {fileID: 1853232969}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.5, y: 1.93, z: -24.9}
-  m_LocalScale: {x: 0.12, y: 0.02, z: 5.919999}
+  m_LocalPosition: {x: 5.5, y: 1.93, z: -24.9}
+  m_LocalScale: {x: 0.12, y: 0.02, z: 5.92}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880602588}
@@ -40073,7 +40129,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1880602588
 Transform:
   m_ObjectHideFlags: 0
@@ -40351,8 +40407,8 @@ Transform:
   m_GameObject: {fileID: 1899751739}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.75, y: 1.93, z: -22}
-  m_LocalScale: {x: 5.62, y: 0.02, z: 0.12}
+  m_LocalPosition: {x: 2.9, y: 1.93, z: -22}
+  m_LocalScale: {x: 5.2, y: 0.02, z: 0.12}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880602588}
@@ -42088,7 +42144,6 @@ Transform:
   - {fileID: 1363611851}
   - {fileID: 439324407}
   - {fileID: 168573041}
-  - {fileID: 76097134}
   - {fileID: 760588286}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

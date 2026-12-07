@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public static class TutorialSceneBuilder
 {
-    public const string ScenePath = "Assets/Scenes/L1_Tutorial.unity";
+    public const string ScenePath = "Assets/Scenes/Test.unity";
 
     const string CarPrefabPath = "Assets/Models/Awbmecreations/Mobile Optimize-Free Low Poly Cars/Prefabs/Hatchback Car_15.prefab";
     const string ParkedCarPath = "Assets/Models/Awbmecreations/Mobile Optimize-Free Low Poly Cars/Prefabs/Classic Car_9.prefab";

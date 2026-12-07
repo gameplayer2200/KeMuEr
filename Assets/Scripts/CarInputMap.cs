@@ -4,9 +4,9 @@ using UnityEngine;
 public enum CarAction
 {
     Reverse = 0,    // 倒挡 R
-    Drive = 1,      // 前进挡 1
+    Drive = 1,      // 前进挡 E
     Handbrake = 2,  // 手刹（开关式）
-    Camera = 3      // 切换视角
+    Camera = 3      // 切换视角 Q
 }
 
 /// <summary>
@@ -34,8 +34,8 @@ public static class CarInputMap
         switch (a)
         {
             case CarAction.Reverse: return "R";
-            case CarAction.Drive: return "1";
-            case CarAction.Handbrake: return "空格/G";
+            case CarAction.Drive: return "E";
+            case CarAction.Handbrake: return "空格";
             case CarAction.Camera: return "Q";
         }
         return "-";

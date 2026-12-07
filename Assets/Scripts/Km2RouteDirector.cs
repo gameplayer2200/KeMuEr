@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>科目二的一项考试科目。</summary>
 [System.Serializable]
@@ -45,15 +46,80 @@ public class Km2Stage
 
     [Tooltip("是否要求入位过程中挂过倒挡。")]
     public bool bayRequireReverse = true;
+
+    [Tooltip("车身曾经完全进库后又出库，判不合格（车身出线）。")]
+    public bool bayLineFatal = true;
+
+    [Header("考试规则")]
+    [Tooltip("本项限时（秒）。0 = 不限时。倒车入库 210 秒、侧方停车 90 秒。")]
+    public float timeLimitSeconds;
+
+    [Tooltip("停住多久算「中途停车」（秒）。")]
+    public float midStopSeconds = 2f;
+
+    [Tooltip("每次中途停车扣多少分。")]
+    public int midStopPenalty = 5;
+
+    [Tooltip("车道中心线（直角转弯 / 曲线行驶用）。车轮压到边线判不合格。留空 = 不判压线。")]
+    public Km2LanePath lane;
+
+    [Tooltip("压线多久才判定（秒），防止贴边时抖动误判。")]
+    public float laneGraceSeconds = 0.25f;
+
+    [Header("定点停车（坡道）")]
+    [Tooltip("本项有定点停车要求：开到 points[stopPointIndex] 必须在停车线停稳。")]
+    public bool requireStopAtPoint;
+
+    [Tooltip("定点停车在第几个航点。")]
+    public int stopPointIndex = 1;
+
+    [Tooltip("停车线位置。留空则用 points[stopPointIndex]。")]
+    public Transform stopLine;
+
+    [Tooltip("右侧边线位置（判 30 厘米边距用）。留空 = 不判边距。")]
+    public Transform rightEdgeLine;
+
+    [Tooltip("前保险杠离停车线多少米以内不扣分。")]
+    public float stopFrontOk = 0.3f;
+
+    [Tooltip("前保险杠离停车线超过多少米判不合格。")]
+    public float stopFrontBad = 0.5f;
+
+    [Tooltip("前保险杠偏差在两者之间时扣多少分。")]
+    public int stopFrontPenalty = 10;
+
+    [Tooltip("车身右侧离边线多少米以内不扣分。")]
+    public float edgeOk = 0.3f;
+
+    [Tooltip("车身右侧离边线超过多少米判不合格。")]
+    public float edgeBad = 0.5f;
+
+    [Tooltip("边距在两者之间时扣多少分。")]
+    public int edgePenalty = 10;
+
+    [Tooltip("停稳后多少秒内必须起步，超时判不合格。")]
+    public float startTimeoutSeconds = 30f;
+
+    [Tooltip("溜车超过多少米判不合格。")]
+    public float rollbackFatal = 0.3f;
+
+    [Tooltip("溜车但没超过上限时扣多少分。")]
+    public int rollbackPenalty = 10;
+
+    [Tooltip("熄火一次扣多少分。")]
+    public int stallPenalty = 10;
 }
 
 /// <summary>
-/// 科目二考试路线：第一关跑完后把车 TP 到考试起点，然后按
-/// 1 倒车入库 → 2 侧方停车 → 3 坡道定点停车和起步 → 4 直角转弯 → 5 曲线行驶
-/// 的顺序依次引导。
+/// 科目二考试：按 1 倒车入库 → 2 侧方停车 → 3 坡道定点停车和起步 → 4 直角转弯 → 5 曲线行驶
+/// 的顺序依次引导，同时按规则扣分；任何一项判不合格，考试立即终止。
 ///
-/// 判罚分两档：3/4/5 项只做到点判定，不判罚；1/2 项（bayPointIndex 指向库位航点）用库位判定，
-/// 要求四角线内 + 车身摆正 + 已停稳 + 挂过倒挡，四条全中才算过。
+/// 判罚分三档：
+///   · 库位科目（1、2）：四角线内 + 车身摆正 + 已停稳 + 挂过倒挡，四条全中才算入位；曾经进库又出库判不合格。
+///   · 坡道（3）：必须在停车线停稳，前保险杠偏差和右侧边距按 30 / 50 厘米两档扣分或判不合格；
+///     停稳后 30 秒内起步，溜车超过 30 厘米判不合格，熄火扣分。
+///   · 车道科目（4、5）：车轮离车道中心线超过半宽判压线不合格。
+/// 全部科目共同规则：中途停车超过 midStopSeconds 扣分，超过限时判不合格，碰倒锥桶每个扣 10 分。
 /// </summary>
 public class Km2RouteDirector : MonoBehaviour
 {
@@ -66,6 +132,15 @@ public class Km2RouteDirector : MonoBehaviour
 
     [Tooltip("是否在第一关完成时自动 TP 到考试起点。")]
     public bool teleportOnTutorialComplete = true;
+
+    [Tooltip("教学完成后要加载的考试场景名。留空 = 在本场景内 TP 到 examStart。")]
+    public string examSceneName = "";
+
+    [Tooltip("场景一加载就自动开考（考场专用场景用）。")]
+    public bool autoBegin;
+
+    [Tooltip("练习模式：判不合格不终止考试，跑完一圈后加载正式考场（examSceneName）。")]
+    public bool practiceMode;
 
     [Header("考试科目（按编号顺序）")]
     public Km2Stage[] stages = new Km2Stage[0];
@@ -92,12 +167,73 @@ public class Km2RouteDirector : MonoBehaviour
     bool _finished;
     string _toast = "";
     float _toastUntil;
+    bool _toastBad;
 
     // 库位判定：当前科目里是否挂过倒挡（挂一次就锁定，直到本科目结束）
     bool _reverseSeen;
 
     // 当前帧的库位判定结果，HUD 读它画状态灯
     BayJudgeResult _bay;
+
+    // 结束状态：跑完一圈后进入，画成绩单、冻结车辆
+    bool _ended;
+    float _examStartTime;
+    float _elapsedSeconds;
+    int _conesHit;
+    IDrivingInput _drivingCache;   // 冻结前缓存的输入源
+
+    // ---- 成绩与规则状态 ----
+    Km2ExamScore _score = new Km2ExamScore();
+
+    float _itemTime;          // 当前科目已用时间
+    bool _itemMoved;          // 本项是否已经动过车（没动之前停车不算中途停车）
+    float _midStopTimer;
+    bool _midStopArmed = true;
+    bool _bayInsideLatch;     // 车身曾经完全进过库
+    bool _laneEntered;        // 车轮曾经落在车道内
+    float _laneOffTimer;
+    float _laneMargin;
+
+    // 定点停车状态机：0 = 接近停车线，1 = 已停稳等起步，2 = 已起步
+    int _slopeState;
+    float _slopeHold;
+    Vector3 _slopeDir = Vector3.forward;
+    Vector3 _slopeStopPos;
+    float _slopeStopTime;
+    float _slopeMaxRollback;
+    bool _slopeRollbackCharged;
+    float _stallTimer;
+    bool _stallCharged;
+    float _slopeFrontOffset;
+    float _slopeEdgeDist;
+
+    // 练习跑完后延时加载正式考场的时间点（0 = 没有）
+    float _pendingExamLoad;
+
+    StopMarker[] _stopMarkers;
+
+    /// <summary>科目二是否已经接管画面（第一关据此决定要不要继续画自己的 HUD）。</summary>
+    public static bool ExamActive { get; private set; }
+
+    /// <summary>选关菜单跳转用：加载考场场景后直接从第几项开始（-1 = 从头）。</summary>
+    public static int PendingStage = -1;
+
+    public bool IsActive { get { return _active; } }
+    public bool IsFinished { get { return _finished; } }
+
+    /// <summary>一圈跑完了（或被判不合格），正在显示成绩单。</summary>
+    public bool IsEnded { get { return _ended; } }
+
+    /// <summary>这一圈用了多少秒（从 BeginExam 开始算）。</summary>
+    public float ElapsedSeconds { get { return _ended ? _elapsedSeconds : Mathf.Max(0f, Time.time - _examStartTime); } }
+
+    /// <summary>这一圈碰倒的锥桶数量。</summary>
+    public int ConesHit { get { return _conesHit; } }
+
+    public int CurrentStage { get { return _stage; } }
+
+    /// <summary>成绩册：扣分记录、分项成绩、总分、是否合格。</summary>
+    public Km2ExamScore Score { get { return _score; } }
 
     /// <summary>当前科目是否正在做库位判定（HUD 据此决定要不要画状态灯）。</summary>
     public bool BayActive
@@ -114,32 +250,6 @@ public class Km2RouteDirector : MonoBehaviour
 
     /// <summary>当前帧的库位判定结果。</summary>
     public BayJudgeResult BayState { get { return _bay; } }
-
-    // 结束状态：跑完一圈后进入，画成绩单、冻结车辆
-    bool _ended;
-    float _examStartTime;
-    float _elapsedSeconds;
-    int _conesHit;
-    IDrivingInput _drivingCache;   // 冻结前缓存的输入源
-
-    StopMarker[] _stopMarkers;
-
-    /// <summary>科目二是否已经接管画面（第一关据此决定要不要继续画自己的 HUD）。</summary>
-    public static bool ExamActive { get; private set; }
-
-    public bool IsActive { get { return _active; } }
-    public bool IsFinished { get { return _finished; } }
-
-    /// <summary>一圈跑完了，正在显示成绩单。</summary>
-    public bool IsEnded { get { return _ended; } }
-
-    /// <summary>这一圈用了多少秒（从 BeginExam 开始算）。</summary>
-    public float ElapsedSeconds { get { return _ended ? _elapsedSeconds : Mathf.Max(0f, Time.time - _examStartTime); } }
-
-    /// <summary>这一圈碰倒的锥桶数量。</summary>
-    public int ConesHit { get { return _conesHit; } }
-
-    public int CurrentStage { get { return _stage; } }
 
     void OnEnable()
     {
@@ -158,9 +268,22 @@ public class Km2RouteDirector : MonoBehaviour
         ExamActive = false;
     }
 
+    void Start()
+    {
+        if (!autoBegin) return;
+
+        int pending = PendingStage;
+        PendingStage = -1;
+        if (pending >= 0) JumpToStage(pending);
+        else BeginExam();
+    }
+
     void OnConeKnocked(ConeKnock cone)
     {
-        if (_active && !_ended) _conesHit++;
+        if (!_active || _ended) return;
+        _conesHit++;
+        if (stages != null && _stage < stages.Length)
+            Deduct(stages[_stage], "碰倒锥桶", Km2ExamScore.ConePenalty);
     }
 
     void HideAllStopMarkers()
@@ -183,9 +306,32 @@ public class Km2RouteDirector : MonoBehaviour
 
     void OnTutorialCompleted()
     {
+        // 练习场：教学完成后先在本场景跑一圈练习，跑完再进正式考场
+        if (practiceMode)
+        {
+            if (!teleportOnTutorialComplete || examStart == null) { LoadExamScene(-1); return; }
+            BeginExam();
+            return;
+        }
+
+        // 考场是独立场景：教学一结束就把玩家送过去
+        if (!string.IsNullOrEmpty(examSceneName))
+        {
+            LoadExamScene(-1);
+            return;
+        }
+
         if (!teleportOnTutorialComplete) return;
         if (examStart == null) return;
         BeginExam();
+    }
+
+    /// <summary>加载考场场景。stageIndex ≥ 0 表示直接从该项开始（选关菜单用）。</summary>
+    public void LoadExamScene(int stageIndex)
+    {
+        if (string.IsNullOrEmpty(examSceneName)) return;
+        PendingStage = stageIndex;
+        SceneManager.LoadScene(examSceneName);
     }
 
     /// <summary>把车放到考试起点并从头开始科目二。</summary>
@@ -206,12 +352,12 @@ public class Km2RouteDirector : MonoBehaviour
         _elapsedSeconds = 0f;
         _examStartTime = Time.time;
         _conesHit = 0;
-        _reverseSeen = false;
-        _bay = new BayJudgeResult();
+        _score.Reset(stages);
+        BeginItem();
         RestoreDriving();
         ExamActive = true;
         RefreshStopMarkers();
-        ShowToast("科目二开始：1 倒车入库");
+        ShowToast((practiceMode ? "练习开始：" : "科目二开始：") + "1 倒车入库");
         AudioDirector.Say(VoiceLines.Km2Start);
         if (stages != null && stages.Length > 0) AudioDirector.Say(VoiceLines.StageKey(stages[0].number));
     }
@@ -239,8 +385,8 @@ public class Km2RouteDirector : MonoBehaviour
         _elapsedSeconds = 0f;
         _examStartTime = Time.time;
         _conesHit = 0;
-        _reverseSeen = false;
-        _bay = new BayJudgeResult();
+        _score.Reset(stages);
+        BeginItem();
         RestoreDriving();
         ExamActive = true;
 
@@ -248,6 +394,36 @@ public class Km2RouteDirector : MonoBehaviour
         RefreshStopMarkers();
         ShowToast("跳转到：" + stage.number + " " + stage.title);
         AudioDirector.Say(VoiceLines.StageKey(stage.number));
+    }
+
+    /// <summary>进入新科目：清掉上一项的规则状态。</summary>
+    void BeginItem()
+    {
+        _reverseSeen = false;
+        _bay = new BayJudgeResult();
+        _itemTime = 0f;
+        _itemMoved = false;
+        _midStopTimer = 0f;
+        _midStopArmed = true;
+        _bayInsideLatch = false;
+        _laneEntered = false;
+        _laneOffTimer = 0f;
+        _laneMargin = 0f;
+        _slopeState = 0;
+        _slopeHold = 0f;
+        _slopeMaxRollback = 0f;
+        _slopeRollbackCharged = false;
+        _stallTimer = 0f;
+        _stallCharged = false;
+        _slopeFrontOffset = 0f;
+        _slopeEdgeDist = 0f;
+        _holdTimer = 0f;
+
+        if (stages != null && _stage < stages.Length)
+        {
+            var s = stages[_stage];
+            if (s.requireStopAtPoint) _slopeDir = ComputeTravelDir(s);
+        }
     }
 
     void RefreshStopMarkers()
@@ -263,6 +439,26 @@ public class Km2RouteDirector : MonoBehaviour
 
     void Update()
     {
+        // 练习跑完后延时加载正式考场
+        if (_pendingExamLoad > 0f)
+        {
+            if (Time.time >= _pendingExamLoad)
+            {
+                _pendingExamLoad = 0f;
+                LoadExamScene(-1);
+            }
+            return;
+        }
+
+        // 成绩单阶段：不合格时可以按 Enter 重考
+        if (_ended)
+        {
+            if (_score.Failed &&
+                (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+                RestartExam();
+            return;
+        }
+
         if (!_active || _finished) return;
         ResolveCar();
         if (car == null) return;
@@ -270,11 +466,20 @@ public class Km2RouteDirector : MonoBehaviour
         if (_stage >= stages.Length) { Finish(); return; }
 
         var stage = stages[_stage];
+        float dt = Time.deltaTime;
+        _itemTime += dt;
 
         // 库位科目：只要本项还没结束，挂过一次倒挡就记下来（退出倒挡也保留）
         if (stage.bayPointIndex >= 0 && car.Gear == DriveGear.Reverse) _reverseSeen = true;
 
+        // 先跑规则：超时、中途停车、压线、出线、定点停车。判不合格会直接结束考试。
+        RunItemRules(stage, dt);
+        if (_finished) return;
+
         if (stage.points == null || stage.points.Length == 0) { AdvanceStage(); return; }
+
+        // 定点停车那一格由规则模块推进，普通到达判定不管它
+        if (stage.requireStopAtPoint && _point == stage.stopPointIndex) return;
 
         // ---- 库位航点：目标不是「靠近」，而是「四条规则全满足并保持」----
         if (stage.bayPointIndex >= 0 && _point == stage.bayPointIndex)
@@ -290,7 +495,7 @@ public class Km2RouteDirector : MonoBehaviour
 
             if (_bay.AllOk)
             {
-                _holdTimer += Time.deltaTime;
+                _holdTimer += dt;
                 if (_holdTimer >= stopHoldSeconds)
                 {
                     _holdTimer = 0f;
@@ -318,7 +523,7 @@ public class Km2RouteDirector : MonoBehaviour
 
         if (ok)
         {
-            _holdTimer += Time.deltaTime;
+            _holdTimer += dt;
             if (_holdTimer >= (needStop ? stopHoldSeconds : arriveHoldSeconds))
             {
                 _holdTimer = 0f;
@@ -332,22 +537,310 @@ public class Km2RouteDirector : MonoBehaviour
         }
     }
 
+    // ---------------- 考试规则 ----------------
+
+    void RunItemRules(Km2Stage stage, float dt)
+    {
+        float speed = car.SpeedKmh / 3.6f;
+        if (speed > 0.6f) _itemMoved = true;
+
+        // 1) 限时
+        if (stage.timeLimitSeconds > 0f && _itemTime > stage.timeLimitSeconds)
+        {
+            Fail(stage, "超过规定时间 " + Mathf.RoundToInt(stage.timeLimitSeconds) + " 秒");
+            return;
+        }
+
+        // 2) 中途停车：正在做库位判定且已满足、或定点停车已停稳时不算
+        bool allowedStop = !_itemMoved
+            || (stage.bayPointIndex >= 0 && _point >= stage.bayPointIndex && _bay.AllOk)
+            || (stage.requireStopAtPoint && _point == stage.stopPointIndex && _slopeState >= 1);
+
+        if (!allowedStop && speed <= stopSpeed)
+        {
+            _midStopTimer += dt;
+            if (_midStopArmed && _midStopTimer >= stage.midStopSeconds)
+            {
+                Deduct(stage, "中途停车超过 " + stage.midStopSeconds.ToString("0") + " 秒", stage.midStopPenalty);
+                _midStopArmed = false;
+            }
+        }
+        else
+        {
+            _midStopTimer = 0f;
+            if (speed > 0.6f) _midStopArmed = true;
+        }
+
+        // 3) 车轮压线（直角转弯 / 曲线行驶）
+        if (stage.lane != null && stage.lane.points != null && stage.lane.points.Length > 1)
+        {
+            float off = stage.lane.MaxWheelOffset(car);
+            _laneMargin = stage.lane.halfWidth - off;
+            if (off <= stage.lane.halfWidth) _laneEntered = true;
+
+            if (_laneEntered)
+            {
+                if (off > stage.lane.halfWidth)
+                {
+                    _laneOffTimer += dt;
+                    if (_laneOffTimer >= stage.laneGraceSeconds)
+                    {
+                        Fail(stage, "车轮压道路边缘线");
+                        return;
+                    }
+                }
+                else
+                {
+                    _laneOffTimer = 0f;
+                }
+            }
+        }
+
+        // 4) 库位出线：车身曾经完全进库，之后又出库
+        if (stage.bayLineFatal && stage.bayPointIndex >= 0 && _point == stage.bayPointIndex)
+        {
+            if (!_bayInsideLatch)
+            {
+                if (_bay.cornersInside) _bayInsideLatch = true;
+            }
+            else if (!_bay.cornersInside && NearBay(stage))
+            {
+                Fail(stage, "车身出线");
+                return;
+            }
+        }
+
+        // 5) 定点停车
+        if (stage.requireStopAtPoint && _point == stage.stopPointIndex)
+            RunSlopeStop(stage, dt);
+    }
+
+    bool NearBay(Km2Stage stage)
+    {
+        Transform anchor = stage.bayCenter != null ? stage.bayCenter : stage.points[stage.bayPointIndex];
+        if (anchor == null) return false;
+        float reach = Mathf.Max(stage.baySize.x, stage.baySize.y) + 2f;
+        Vector3 p = car.transform.position;
+        return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(anchor.position.x, anchor.position.z)) <= reach;
+    }
+
+    /// <summary>定点停车：接近 → 停稳判定 → 30 秒内起步，全程盯着溜车和熄火。</summary>
+    void RunSlopeStop(Km2Stage stage, float dt)
+    {
+        Transform lineT = stage.stopLine != null ? stage.stopLine : stage.points[stage.stopPointIndex];
+        if (lineT == null) return;
+
+        Vector3 dir = _slopeDir;
+        Vector3 linePos = lineT.position;
+        float speed = car.SpeedKmh / 3.6f;
+
+        Vector3 carF = car.transform.forward;
+        carF.y = 0f;
+        if (carF.sqrMagnitude < 1e-6f) carF = dir;
+        carF.Normalize();
+
+        Vector3 bumper = car.transform.position + carF * car.bodyHalfLength;
+        _slopeFrontOffset = Vector3.Dot(bumper - linePos, dir);
+        _slopeEdgeDist = EdgeDistance(stage, dir);
+
+        if (_slopeState == 0)
+        {
+            // 开过头了还没停
+            if (_slopeFrontOffset > 3f)
+            {
+                Fail(stage, "未在停车线停车");
+                return;
+            }
+
+            float along = Vector3.Dot(car.transform.position - linePos, dir);
+            if (Mathf.Abs(along) <= 4f && speed <= stopSpeed)
+            {
+                _slopeHold += dt;
+                if (_slopeHold < stopHoldSeconds) return;
+
+                float frontErr = Mathf.Abs(_slopeFrontOffset);
+                if (frontErr > stage.stopFrontBad)
+                {
+                    Fail(stage, "前保险杠偏离停车线超过 50 厘米");
+                    return;
+                }
+                if (frontErr > stage.stopFrontOk)
+                    Deduct(stage, "前保险杠偏离停车线超过 30 厘米", stage.stopFrontPenalty);
+
+                if (stage.rightEdgeLine != null)
+                {
+                    if (_slopeEdgeDist > stage.edgeBad)
+                    {
+                        Fail(stage, "车身距右侧边线超过 50 厘米");
+                        return;
+                    }
+                    if (_slopeEdgeDist > stage.edgeOk)
+                        Deduct(stage, "车身距右侧边线超过 30 厘米", stage.edgePenalty);
+                }
+
+                _slopeState = 1;
+                _slopeStopPos = car.transform.position;
+                _slopeStopTime = Time.time;
+                _slopeMaxRollback = 0f;
+                _slopeRollbackCharged = false;
+                _stallTimer = 0f;
+                _stallCharged = false;
+                ShowToast("定点完成，30 秒内起步");
+            }
+            else
+            {
+                _slopeHold = 0f;
+            }
+            return;
+        }
+
+        if (_slopeState == 1)
+        {
+            float progress = Vector3.Dot(car.transform.position - _slopeStopPos, dir);
+
+            // 溜车
+            if (progress < -0.05f)
+            {
+                _slopeMaxRollback = Mathf.Max(_slopeMaxRollback, -progress);
+                if (_slopeMaxRollback > stage.rollbackFatal)
+                {
+                    Fail(stage, "溜车超过 30 厘米");
+                    return;
+                }
+            }
+
+            // 熄火：手刹拉着还在踩油门
+            var input = car.GetComponent<CarInput>();
+            if (input != null && input.Handbrake && input.Throttle > 0.5f && speed <= 0.1f)
+            {
+                _stallTimer += dt;
+                if (!_stallCharged && _stallTimer >= 0.8f)
+                {
+                    Deduct(stage, "熄火", stage.stallPenalty);
+                    _stallCharged = true;
+                }
+            }
+            else
+            {
+                _stallTimer = 0f;
+            }
+
+            if (Time.time - _slopeStopTime > stage.startTimeoutSeconds)
+            {
+                Fail(stage, "起步超过 " + Mathf.RoundToInt(stage.startTimeoutSeconds) + " 秒");
+                return;
+            }
+
+            if (speed > 0.6f && progress > 0.3f)
+            {
+                if (!_slopeRollbackCharged && _slopeMaxRollback > 0.05f)
+                {
+                    Deduct(stage, "起步溜车", stage.rollbackPenalty);
+                    _slopeRollbackCharged = true;
+                }
+                _slopeState = 2;
+                _point++;
+                _holdTimer = 0f;
+            }
+        }
+    }
+
+    /// <summary>车身右侧到右侧边线的距离（沿行进方向的右手侧量）。</summary>
+    float EdgeDistance(Km2Stage stage, Vector3 dir)
+    {
+        if (stage.rightEdgeLine == null) return 0f;
+
+        Vector3 right = new Vector3(dir.z, 0f, -dir.x);   // 行进方向的右手侧
+        Vector3 carRight = car.transform.right;
+        carRight.y = 0f;
+        if (carRight.sqrMagnitude < 1e-6f) carRight = right;
+        carRight.Normalize();
+
+        Vector3 side = car.transform.position + carRight * car.bodyHalfWidth;
+        return Mathf.Abs(Vector3.Dot(side - stage.rightEdgeLine.position, right));
+    }
+
+    /// <summary>定点停车的行进方向：取停车点前后两个航点连线。</summary>
+    Vector3 ComputeTravelDir(Km2Stage stage)
+    {
+        if (stage.points == null || stage.points.Length < 2) return Vector3.forward;
+
+        int i = Mathf.Clamp(stage.stopPointIndex, 0, stage.points.Length - 1);
+        int a = Mathf.Clamp(i - 1, 0, stage.points.Length - 1);
+        int b = Mathf.Clamp(i + 1, 0, stage.points.Length - 1);
+
+        Vector3 from = stage.points[a].position;
+        Vector3 to = stage.points[b].position;
+        Vector3 d = to - from;
+        d.y = 0f;
+        return d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
+    }
+
+    void Deduct(Km2Stage stage, string reason, int points)
+    {
+        if (points <= 0) return;
+        _score.Deduct(stage.number, reason, points, ElapsedSeconds);
+        ShowToast("扣 " + points + " 分：" + reason, true);
+        Debug.Log(string.Format("[科目二] 科目{0} 扣 {1} 分：{2}", stage.number, points, reason));
+    }
+
+    void Fail(Km2Stage stage, string reason)
+    {
+        // 练习模式不终止：提示一下，把本科目的规则状态清掉，让玩家接着练
+        if (practiceMode)
+        {
+            ShowToast("练习 · " + reason + "（正式考试判不合格）", true);
+            Debug.Log(string.Format("[练习] 科目{0} 触发不合格条件：{1}", stage.number, reason));
+            BeginItem();
+            return;
+        }
+
+        _score.Fail(stage.number, reason, ElapsedSeconds);
+        ShowToast("不合格：" + reason, true);
+        Debug.Log(string.Format("[科目二] 科目{0} 不合格：{1}", stage.number, reason));
+        Finish();
+    }
+
     void AdvanceStage()
     {
+        MarkItemFinished();
+
         _stage++;
         _point = 0;
-        _holdTimer = 0f;
-        _reverseSeen = false;
-        _bay = new BayJudgeResult();
 
         if (stages == null || _stage >= stages.Length) { Finish(); return; }
+
+        BeginItem();
         RefreshStopMarkers();
         ShowToast("下一项：" + stages[_stage].number + " " + stages[_stage].title);
         AudioDirector.Say(VoiceLines.StageKey(stages[_stage].number));
     }
 
+    void MarkItemFinished()
+    {
+        if (stages == null || _stage >= stages.Length) return;
+        _score.MarkFinished(stages[_stage].number, _itemTime);
+    }
+
     void Finish()
     {
+        if (_finished) return;
+
+        // 跑完最后一格时，_stage 已经越界；直接结算（DebugFinish）时补记当前科目
+        if (!_score.Failed && stages != null && _stage < stages.Length) MarkItemFinished();
+
+        // 练习场跑完一圈：不结算，提示一下再进正式考场
+        if (practiceMode && !string.IsNullOrEmpty(examSceneName))
+        {
+            _finished = true;
+            _active = false;
+            HideAllStopMarkers();
+            if (freezeCarWhenFinished) FreezeCar();
+            ShowToast("练习完成，进入正式考试");
+            _pendingExamLoad = Time.time + 2f;
+            return;
+        }
+
         _finished = true;
         _active = false;
         _ended = true;
@@ -358,7 +851,9 @@ public class Km2RouteDirector : MonoBehaviour
                 if (_stopMarkers[i] != null) _stopMarkers[i].SetForStage(-1);  // 全部隐藏
         }
         if (freezeCarWhenFinished) FreezeCar();
-        ShowToast("科目二完成！这一圈用时 " + FormatTime(_elapsedSeconds));
+
+        if (_score.Failed) ShowToast("考试终止：" + _score.FailReason, true);
+        else ShowToast("科目二完成！成绩 " + _score.Score + " 分");
         AudioDirector.Say(VoiceLines.Km2Done);
     }
 
@@ -384,6 +879,25 @@ public class Km2RouteDirector : MonoBehaviour
             if (input != null) _drivingCache = input;
         }
         if (_drivingCache != null) car.SetDrivingInput(_drivingCache);
+    }
+
+    /// <summary>
+    /// 重新开始：正式考场直接重载当前场景（进场自动开考）；练习场就地重跑一圈。
+    /// 成绩单上的「重新开始」按钮和 Enter 都走这里。
+    /// </summary>
+    public void RestartExam()
+    {
+        if (practiceMode)
+        {
+            _finished = false;
+            _ended = false;
+            _pendingExamLoad = 0f;
+            BeginExam();
+            return;
+        }
+
+        Scene scene = SceneManager.GetActiveScene();
+        if (!string.IsNullOrEmpty(scene.name)) SceneManager.LoadScene(scene.name);
     }
 
     /// <summary>测试用：不跑路线，直接进入结束状态（验证成绩单 / 冻结 / 重来链路）。</summary>
@@ -420,7 +934,13 @@ public class Km2RouteDirector : MonoBehaviour
 
     void ShowToast(string m)
     {
+        ShowToast(m, false);
+    }
+
+    void ShowToast(string m, bool bad)
+    {
         _toast = m;
+        _toastBad = bad;
         _toastUntil = Time.time + 2.5f;
     }
 
@@ -467,7 +987,8 @@ public class Km2RouteDirector : MonoBehaviour
         Rect card = new Rect(24f, 24f, cardW, cardH);
         DrawPanel(card, new Color(0.04f, 0.05f, 0.07f, 0.80f));
 
-        string header = string.Format("科目二 · {0}/{1}   {2}   {3}",
+        string header = string.Format("{0} · {1}/{2}   {3}   {4}",
+            practiceMode ? "练习" : "科目二",
             stage.number, stages.Length, stage.number, stage.title);
         if (stage.points != null && stage.points.Length > 0)
             header += string.Format("   {0}/{1}", Mathf.Min(_point + 1, stage.points.Length), stage.points.Length);
@@ -493,6 +1014,10 @@ public class Km2RouteDirector : MonoBehaviour
                     distText = m >= 0f
                         ? "离库边  " + m.ToString("0.00") + " m"
                         : "已越界  " + Mathf.Abs(m).ToString("0.00") + " m";
+                }
+                else if (stage.requireStopAtPoint && _point == stage.stopPointIndex)
+                {
+                    distText = "停车线  " + Mathf.RoundToInt(Mathf.Abs(_slopeFrontOffset) * 100f) + " cm";
                 }
                 else
                 {
@@ -538,11 +1063,55 @@ public class Km2RouteDirector : MonoBehaviour
             }
         }
 
-        // ---- 右上仪表（速度 + 档位 + 手刹）----
+        // ---- 定点停车状态：坡道专用 ----
+        if (stage.requireStopAtPoint && _point == stage.stopPointIndex)
+        {
+            Rect slope = new Rect(card.x, card.y + cardH + 10f, cardW, 44f);
+            DrawPanel(slope, new Color(0.04f, 0.05f, 0.07f, 0.72f));
+
+            var okStyle = new GUIStyle(_small) { fontSize = 17 };
+            okStyle.normal.textColor = new Color(0.5f, 1f, 0.55f);
+            var badStyle = new GUIStyle(_small) { fontSize = 17 };
+            badStyle.normal.textColor = new Color(1f, 0.55f, 0.45f);
+
+            bool frontOk = Mathf.Abs(_slopeFrontOffset) <= stage.stopFrontOk;
+            bool edgeOkNow = _slopeEdgeDist <= stage.edgeOk;
+            bool started = _slopeState >= 1;
+
+            GUI.Label(new Rect(slope.x + 14f, slope.y + 10f, 200f, 24f),
+                "定点偏差 " + Mathf.RoundToInt(Mathf.Abs(_slopeFrontOffset) * 100f) + " cm",
+                frontOk ? okStyle : badStyle);
+            GUI.Label(new Rect(slope.x + 220f, slope.y + 10f, 200f, 24f),
+                "右侧边距 " + Mathf.RoundToInt(_slopeEdgeDist * 100f) + " cm",
+                edgeOkNow ? okStyle : badStyle);
+            GUI.Label(new Rect(slope.x + 426f, slope.y + 10f, 180f, 24f),
+                started ? "已停稳 ✓" : "未停稳 ✗",
+                started ? okStyle : badStyle);
+        }
+
+        // ---- 车道余量：直角转弯 / 曲线行驶专用 ----
+        if (stage.lane != null && _laneEntered)
+        {
+            Rect lane = new Rect(card.x, card.y + cardH + 10f, 300f, 44f);
+            DrawPanel(lane, new Color(0.04f, 0.05f, 0.07f, 0.72f));
+
+            var okStyle = new GUIStyle(_small) { fontSize = 17 };
+            okStyle.normal.textColor = new Color(0.5f, 1f, 0.55f);
+            var badStyle = new GUIStyle(_small) { fontSize = 17 };
+            badStyle.normal.textColor = new Color(1f, 0.55f, 0.45f);
+
+            bool ok = _laneMargin >= 0f;
+            GUI.Label(new Rect(lane.x + 14f, lane.y + 10f, 280f, 24f),
+                ok ? ("离边线 " + Mathf.RoundToInt(_laneMargin * 100f) + " cm")
+                   : ("已压线 " + Mathf.RoundToInt(-_laneMargin * 100f) + " cm"),
+                ok ? okStyle : badStyle);
+        }
+
+        // ---- 右上仪表（速度 + 档位 + 手刹 + 成绩）----
         // 科目二接管后第一关的 HUD 让位了，这段仪表盘得在这里补上，否则档位显示会消失。
         if (car != null)
         {
-            Rect dash = new Rect(Screen.width - 250f, 24f, 226f, 122f);
+            Rect dash = new Rect(Screen.width - 250f, 24f, 226f, 148f);
             DrawPanel(dash, new Color(0.04f, 0.05f, 0.07f, 0.75f));
 
             var speedStyle = new GUIStyle(_title);
@@ -557,41 +1126,125 @@ public class Km2RouteDirector : MonoBehaviour
             GUI.Label(new Rect(dash.x + 16f, dash.y + 46f, 200f, 24f),
                 gear + (carInput != null && carInput.Handbrake ? "   手刹" : ""), _small);
 
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 76f, 200f, 24f),
+            GUI.Label(new Rect(dash.x + 16f, dash.y + 74f, 200f, 24f),
                 "用时 " + FormatTime(ElapsedSeconds), _small);
+
+            string scoreLine = "成绩 " + _score.Score + " 分";
+            if (stage.timeLimitSeconds > 0f)
+                scoreLine += "   剩 " + Mathf.Max(0f, stage.timeLimitSeconds - _itemTime).ToString("0") + " 秒";
+            GUI.Label(new Rect(dash.x + 16f, dash.y + 102f, 210f, 24f), scoreLine, _small);
         }
 
         if (Time.time < _toastUntil && !string.IsNullOrEmpty(_toast))
         {
             var s = new GUIStyle(_body) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
+            if (_toastBad) s.normal.textColor = new Color(1f, 0.45f, 0.4f);
             GUI.Label(new Rect(0f, Screen.height * 0.72f, Screen.width, 40f), _toast, s);
         }
     }
 
     /// <summary>
-    /// 结束成绩单：跑完一圈后常驻显示，替代原来的任务卡。
-    /// 场景到这里就算走完了 —— 车已冻结，本关没有重来入口。
+    /// 成绩单：跑完一圈或被判不合格后常驻显示。
+    /// 车已冻结，本关没有重来入口。
     /// </summary>
     void DrawFinishScreen()
     {
         DrawPanel(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.02f, 0.03f, 0.04f, 0.70f));
 
-        float w = Mathf.Min(680f, Screen.width - 56f);
-        float h = 300f;
-        Rect card = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.42f, w, h);
+        var items = _score.Items;
+        int rows = items != null ? items.Count : 0;
+        int detail = _score.Records.Count > 4 ? 4 : _score.Records.Count;
+
+        float w = Mathf.Min(700f, Screen.width - 56f);
+        float h = 250f + rows * 28f + detail * 24f + (_score.Failed ? 52f : 0f);
+        Rect card = new Rect((Screen.width - w) * 0.5f, Mathf.Max(12f, (Screen.height - h) * 0.5f), w, h);
         DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
 
-        var title = new GUIStyle(_big) { fontSize = 34, alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(card.x + 20f, card.y + 18f, card.width - 40f, 48f), "科目二完成 · 跑完一圈", title);
+        bool passed = _score.Passed;
+        var title = new GUIStyle(_big) { fontSize = 32, alignment = TextAnchor.MiddleCenter };
+        title.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
+        GUI.Label(new Rect(card.x + 20f, card.y + 16f, card.width - 40f, 46f),
+            passed ? "科目二考试 · 合格" : "科目二考试 · 不合格", title);
 
-        var line = new GUIStyle(_body) { fontSize = 21, alignment = TextAnchor.MiddleCenter };
-        float y = card.y + 84f;
-        GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 30f), "用时  " + FormatTime(_elapsedSeconds), line); y += 36f;
-        GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 30f), "碰倒锥桶  " + _conesHit + " 个", line); y += 48f;
+        var scoreStyle = new GUIStyle(_body) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
+        scoreStyle.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
+        GUI.Label(new Rect(card.x + 20f, card.y + 62f, card.width - 40f, 38f),
+            "成绩 " + _score.Score + " 分", scoreStyle);
+
+        var row = new GUIStyle(_small) { fontSize = 17 };
+        float y = card.y + 112f;
+
+        if (_score.Failed)
+        {
+            var fail = new GUIStyle(_small) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
+            fail.normal.textColor = new Color(1f, 0.55f, 0.45f);
+            GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 24f),
+                "科目 " + _score.FailStage + "：" + _score.FailReason, fail);
+            y += 30f;
+        }
+
+        if (items != null)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                string state = it.failed ? "不合格" : (it.finished ? "通过" : "未完成");
+                string tail = it.failed ? it.failReason : ("扣 " + it.deducted + " 分");
+
+                var st = new GUIStyle(row);
+                st.normal.textColor = it.failed ? new Color(1f, 0.5f, 0.45f)
+                                     : (it.finished ? new Color(0.85f, 0.88f, 0.92f) : new Color(0.7f, 0.7f, 0.72f));
+
+                GUI.Label(new Rect(card.x + 40f, y, 260f, 24f), it.number + "  " + it.title, st);
+                GUI.Label(new Rect(card.x + 300f, y, 100f, 24f), state, st);
+                GUI.Label(new Rect(card.x + 400f, y, card.width - 440f, 24f), tail, st);
+                y += 28f;
+            }
+        }
+
+        y += 8f;
+        if (_score.Records.Count > 0)
+        {
+            var head = new GUIStyle(_small) { fontSize = 16 };
+            head.normal.textColor = new Color(1f, 0.93f, 0.82f);
+            GUI.Label(new Rect(card.x + 40f, y, 300f, 22f), "扣分明细", head);
+            y += 24f;
+
+            for (int i = 0; i < detail; i++)
+            {
+                var rec = _score.Records[i];
+                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
+                    string.Format("科目 {0}  {1}   -{2}", rec.stage, rec.reason, rec.points), row);
+                y += 24f;
+            }
+            if (_score.Records.Count > detail)
+            {
+                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
+                    "…… 另有 " + (_score.Records.Count - detail) + " 条", row);
+                y += 24f;
+            }
+        }
 
         var end = new GUIStyle(_small) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
         end.normal.textColor = new Color(0.72f, 0.76f, 0.82f);
-        GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 26f), "本关到此结束", end);
+
+        if (_score.Failed)
+        {
+            GUI.Label(new Rect(card.x + 20f, card.y + card.height - 104f, card.width - 40f, 24f),
+                "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
+
+            var btn = new GUIStyle(GUI.skin.button) { fontSize = 20 };
+            Rect btnRect = new Rect(card.x + card.width * 0.5f - 110f, card.y + card.height - 70f, 220f, 42f);
+            if (GUI.Button(btnRect, "重新开始（Enter）", btn))
+                RestartExam();
+
+            return;
+        }
+
+        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 60f, card.width - 40f, 24f),
+            "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
+        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 34f, card.width - 40f, 24f),
+            "本关到此结束", end);
     }
 
     static void DrawPanel(Rect r, Color c)

@@ -13,7 +13,7 @@ public enum DriveGear
 ///
 /// 手柄（自制 X1K4 + Pro Micro，模拟标准 HID Gamepad）：
 ///   X 轴 = 方向盘，Y 轴 = 油门/刹车，5 个按键走 <see cref="buttonIndices"/>，摇杆按下 = 切镜头。
-/// 键盘：A/D 或 ←/→ 方向盘，W/↑ 油门，S/↓ 刹车，R 倒挡，1 前进挡，空格/G 手刹，Q 切视角。
+/// 键盘：A/D 或 ←/→ 方向盘，W/↑ 油门，S/↓ 刹车，R 倒挡，E 前进挡，空格 手刹，Q 切视角。
 ///
 /// 三件为自制手柄专门做的事：
 ///   1) 轴名候选列表：不同的 HID 描述符会把摇杆报在 axis 0/1（X/Y）或 2/3（Z/Rz）上，
@@ -381,10 +381,10 @@ public class CarInput : MonoBehaviour, IDrivingInput
             _cameraHold = 0f;
         }
 
-        if (JoyDown(buttonDrive) || Input.GetKeyDown(KeyCode.Alpha1)) Fire(CarAction.Drive);
+        if (JoyDown(buttonDrive) || Input.GetKeyDown(KeyCode.E)) Fire(CarAction.Drive);
         if (JoyDown(buttonReverse) || Input.GetKeyDown(KeyCode.R)) Fire(CarAction.Reverse);
 
-        if (JoyDown(buttonHandbrake) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.G))
+        if (JoyDown(buttonHandbrake) || Input.GetKeyDown(KeyCode.Space))
         {
             Handbrake = !Handbrake;
             Fire(CarAction.Handbrake);
