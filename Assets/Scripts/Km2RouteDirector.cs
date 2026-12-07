@@ -1,6 +1,13 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>考试难度。普通模式放宽规则；挑战模式照搬真实科目二。</summary>
+public enum Km2Difficulty
+{
+    Normal = 0,
+    Challenge = 1
+}
+
 /// <summary>科目二的一项考试科目。</summary>
 [System.Serializable]
 public class Km2Stage
@@ -39,10 +46,10 @@ public class Km2Stage
     public float bayYawDeg;
 
     [Tooltip("车身与库轴允许的最大夹角（度）。超过就判没摆正。")]
-    public float bayAlignToleranceDeg = 8f;
+    public float bayAlignToleranceDeg = 15f;
 
     [Tooltip("四角允许溢出库边的量（米）。0 表示必须严格在线内。")]
-    public float bayEdgeTolerance = 0.05f;
+    public float bayEdgeTolerance = 0.15f;
 
     [Tooltip("是否要求入位过程中挂过倒挡。")]
     public bool bayRequireReverse = true;
@@ -55,16 +62,16 @@ public class Km2Stage
     public float timeLimitSeconds;
 
     [Tooltip("停住多久算「中途停车」（秒）。")]
-    public float midStopSeconds = 2f;
+    public float midStopSeconds = 4f;
 
     [Tooltip("每次中途停车扣多少分。")]
-    public int midStopPenalty = 5;
+    public int midStopPenalty = 2;
 
     [Tooltip("车道中心线（直角转弯 / 曲线行驶用）。车轮压到边线判不合格。留空 = 不判压线。")]
     public Km2LanePath lane;
 
     [Tooltip("压线多久才判定（秒），防止贴边时抖动误判。")]
-    public float laneGraceSeconds = 0.25f;
+    public float laneGraceSeconds = 0.5f;
 
     [Header("定点停车（坡道）")]
     [Tooltip("本项有定点停车要求：开到 points[stopPointIndex] 必须在停车线停稳。")]
@@ -76,50 +83,54 @@ public class Km2Stage
     [Tooltip("停车线位置。留空则用 points[stopPointIndex]。")]
     public Transform stopLine;
 
-    [Tooltip("右侧边线位置（判 30 厘米边距用）。留空 = 不判边距。")]
+    [Tooltip("右侧边线位置（判右侧边距用）。留空 = 不判边距。")]
     public Transform rightEdgeLine;
 
     [Tooltip("前保险杠离停车线多少米以内不扣分。")]
-    public float stopFrontOk = 0.3f;
+    public float stopFrontOk = 0.5f;
 
     [Tooltip("前保险杠离停车线超过多少米判不合格。")]
-    public float stopFrontBad = 0.5f;
+    public float stopFrontBad = 0.8f;
 
     [Tooltip("前保险杠偏差在两者之间时扣多少分。")]
     public int stopFrontPenalty = 10;
 
     [Tooltip("车身右侧离边线多少米以内不扣分。")]
-    public float edgeOk = 0.3f;
+    public float edgeOk = 0.5f;
 
     [Tooltip("车身右侧离边线超过多少米判不合格。")]
-    public float edgeBad = 0.5f;
+    public float edgeBad = 0.8f;
 
     [Tooltip("边距在两者之间时扣多少分。")]
     public int edgePenalty = 10;
 
     [Tooltip("停稳后多少秒内必须起步，超时判不合格。")]
-    public float startTimeoutSeconds = 30f;
+    public float startTimeoutSeconds = 45f;
 
     [Tooltip("溜车超过多少米判不合格。")]
-    public float rollbackFatal = 0.3f;
+    public float rollbackFatal = 0.5f;
 
     [Tooltip("溜车但没超过上限时扣多少分。")]
     public int rollbackPenalty = 10;
 
     [Tooltip("熄火一次扣多少分。")]
-    public int stallPenalty = 10;
+    public int stallPenalty = 5;
 }
 
 /// <summary>
 /// 科目二考试：按 1 倒车入库 → 2 侧方停车 → 3 坡道定点停车和起步 → 4 直角转弯 → 5 曲线行驶
 /// 的顺序依次引导，同时按规则扣分；任何一项判不合格，考试立即终止。
 ///
+/// 难度分两档（见 ApplyDifficultyPreset）：
+///   普通（默认）：不限时、不判中途停车，坡道 50 / 80 厘米、45 秒起步，容差放宽；
+///   挑战（普通通关后解锁）：照搬真实科目二，2 秒不动扣分、限时 210/90 秒、
+///     坡道 30 / 50 厘米、30 秒起步，溜车超过 30 厘米判不合格。
+///
 /// 判罚分三档：
 ///   · 库位科目（1、2）：四角线内 + 车身摆正 + 已停稳 + 挂过倒挡，四条全中才算入位；曾经进库又出库判不合格。
-///   · 坡道（3）：必须在停车线停稳，前保险杠偏差和右侧边距按 30 / 50 厘米两档扣分或判不合格；
-///     停稳后 30 秒内起步，溜车超过 30 厘米判不合格，熄火扣分。
+///   · 坡道（3）：必须在停车线停稳，前保险杠偏差和右侧边距超过阈值扣分或判不合格；
+///     停稳后限时内起步，溜车超过上限判不合格，熄火扣分。
 ///   · 车道科目（4、5）：车轮离车道中心线超过半宽判压线不合格。
-/// 全部科目共同规则：中途停车超过 midStopSeconds 扣分，超过限时判不合格，碰倒锥桶每个扣 10 分。
 /// </summary>
 public class Km2RouteDirector : MonoBehaviour
 {
@@ -138,6 +149,15 @@ public class Km2RouteDirector : MonoBehaviour
 
     [Tooltip("场景一加载就自动开考（考场专用场景用）。")]
     public bool autoBegin;
+
+    [Tooltip("考试难度。普通 = 放宽规则；挑战 = 照搬真实科目二。")]
+    public Km2Difficulty difficulty = Km2Difficulty.Normal;
+
+    /// <summary>跨场景指定下一局的难度（挑战模式按钮 / 重新开始时写入）。</summary>
+    public static Km2Difficulty PendingDifficulty = Km2Difficulty.Normal;
+
+    /// <summary>当前是不是挑战模式（真实科目二规则）。</summary>
+    public bool IsChallenge { get { return difficulty == Km2Difficulty.Challenge; } }
 
     [Tooltip("练习模式：判不合格不终止考试，跑完一圈后加载正式考场（examSceneName）。")]
     public bool practiceMode;
@@ -299,6 +319,11 @@ public class Km2RouteDirector : MonoBehaviour
 
     void Start()
     {
+        // 上一局（或挑战模式按钮）指定的难度，进场时生效
+        difficulty = PendingDifficulty;
+        PendingDifficulty = Km2Difficulty.Normal;
+        ApplyDifficultyPreset();
+
         if (!autoBegin) return;
 
         int pending = PendingStage;
@@ -307,12 +332,61 @@ public class Km2RouteDirector : MonoBehaviour
         else BeginExam();
     }
 
+    /// <summary>
+    /// 按难度套规则：
+    ///   普通：不扣中途停车、不限时，坡道 50/80 厘米、45 秒起步，容差整体放宽；
+    ///   挑战：照搬真实科目二，2 秒不动就扣分、限时 210/90 秒、坡道 30/50 厘米、30 秒起步。
+    /// </summary>
+    void ApplyDifficultyPreset()
+    {
+        if (stages == null) return;
+        bool challenge = IsChallenge;
+
+        for (int i = 0; i < stages.Length; i++)
+        {
+            Km2Stage s = stages[i];
+
+            if (challenge)
+            {
+                s.timeLimitSeconds = s.number == 1 ? 210f : (s.number == 2 ? 90f : 0f);
+                s.midStopSeconds = 2f;
+                s.midStopPenalty = 5;
+                s.bayAlignToleranceDeg = 8f;
+                s.bayEdgeTolerance = 0.05f;
+                s.stopFrontOk = 0.3f;
+                s.stopFrontBad = 0.5f;
+                s.edgeOk = 0.3f;
+                s.edgeBad = 0.5f;
+                s.startTimeoutSeconds = 30f;
+                s.rollbackFatal = 0.3f;
+                s.stallPenalty = 10;
+                s.laneGraceSeconds = 0.25f;
+            }
+            else
+            {
+                s.timeLimitSeconds = 0f;
+                s.midStopSeconds = 0f;      // 0 = 不判中途停车
+                s.midStopPenalty = 0;
+                s.bayAlignToleranceDeg = 15f;
+                s.bayEdgeTolerance = 0.15f;
+                s.stopFrontOk = 0.5f;
+                s.stopFrontBad = 0.8f;
+                s.edgeOk = 0.5f;
+                s.edgeBad = 0.8f;
+                s.startTimeoutSeconds = 45f;
+                s.rollbackFatal = 0.5f;
+                s.stallPenalty = 5;
+                s.laneGraceSeconds = 0.5f;
+            }
+        }
+    }
+
     void OnConeKnocked(ConeKnock cone)
     {
         if (!_active || _ended) return;
         _conesHit++;
         if (stages != null && _stage < stages.Length)
-            Deduct(stages[_stage], "碰倒锥桶", Km2ExamScore.ConePenalty);
+            Deduct(stages[_stage], "碰倒锥桶", 10);
     }
 
     void HideAllStopMarkers()
@@ -360,6 +434,7 @@ public class Km2RouteDirector : MonoBehaviour
     {
         if (string.IsNullOrEmpty(examSceneName)) return;
         PendingStage = stageIndex;
+        PendingDifficulty = difficulty;
         SceneManager.LoadScene(examSceneName);
     }
 
@@ -587,7 +662,7 @@ public class Km2RouteDirector : MonoBehaviour
             || (stage.bayPointIndex >= 0 && _point >= stage.bayPointIndex && _bay.AllOk)
             || (stage.requireStopAtPoint && _point == stage.stopPointIndex && _slopeState >= 1);
 
-        if (!allowedStop && speed <= stopSpeed)
+        if (stage.midStopSeconds > 0f && !allowedStop && speed <= stopSpeed)
         {
             _midStopTimer += dt;
             if (_midStopArmed && _midStopTimer >= stage.midStopSeconds)
@@ -655,7 +730,7 @@ public class Km2RouteDirector : MonoBehaviour
         return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(anchor.position.x, anchor.position.z)) <= reach;
     }
 
-    /// <summary>定点停车：接近 → 停稳判定 → 30 秒内起步，全程盯着溜车和熄火。</summary>
+    /// <summary>定点停车：接近 → 停稳判定 → 限时内起步，全程盯着溜车和熄火。</summary>
     void RunSlopeStop(Km2Stage stage, float dt)
     {
         Transform lineT = stage.stopLine != null ? stage.stopLine : stage.points[stage.stopPointIndex];
@@ -692,21 +767,21 @@ public class Km2RouteDirector : MonoBehaviour
                 float frontErr = Mathf.Abs(_slopeFrontOffset);
                 if (frontErr > stage.stopFrontBad)
                 {
-                    Fail(stage, "前保险杠偏离停车线超过 50 厘米");
+                    Fail(stage, "前保险杠偏离停车线超过 " + Cm(stage.stopFrontBad));
                     return;
                 }
                 if (frontErr > stage.stopFrontOk)
-                    Deduct(stage, "前保险杠偏离停车线超过 30 厘米", stage.stopFrontPenalty);
+                    Deduct(stage, "前保险杠偏离停车线超过 " + Cm(stage.stopFrontOk), stage.stopFrontPenalty);
 
                 if (stage.rightEdgeLine != null)
                 {
                     if (_slopeEdgeDist > stage.edgeBad)
                     {
-                        Fail(stage, "车身距右侧边线超过 50 厘米");
+                        Fail(stage, "车身距右侧边线超过 " + Cm(stage.edgeBad));
                         return;
                     }
                     if (_slopeEdgeDist > stage.edgeOk)
-                        Deduct(stage, "车身距右侧边线超过 30 厘米", stage.edgePenalty);
+                        Deduct(stage, "车身距右侧边线超过 " + Cm(stage.edgeOk), stage.edgePenalty);
                 }
 
                 _slopeState = 1;
@@ -716,7 +791,7 @@ public class Km2RouteDirector : MonoBehaviour
                 _slopeRollbackCharged = false;
                 _stallTimer = 0f;
                 _stallCharged = false;
-                ShowToast("定点完成，30 秒内起步");
+                ShowToast("定点完成，" + Mathf.RoundToInt(stage.startTimeoutSeconds) + " 秒内起步");
             }
             else
             {
@@ -735,7 +810,7 @@ public class Km2RouteDirector : MonoBehaviour
                 _slopeMaxRollback = Mathf.Max(_slopeMaxRollback, -progress);
                 if (_slopeMaxRollback > stage.rollbackFatal)
                 {
-                    Fail(stage, "溜车超过 30 厘米");
+                    Fail(stage, "溜车超过 " + Cm(stage.rollbackFatal));
                     return;
                 }
             }
@@ -745,7 +820,7 @@ public class Km2RouteDirector : MonoBehaviour
             if (input != null && input.Handbrake && input.Throttle > 0.5f && speed <= 0.1f)
             {
                 _stallTimer += dt;
-                if (!_stallCharged && _stallTimer >= 0.8f)
+                if (!_stallCharged && _stallTimer >= 1.2f)
                 {
                     Deduct(stage, "熄火", stage.stallPenalty);
                     _stallCharged = true;
@@ -774,6 +849,12 @@ public class Km2RouteDirector : MonoBehaviour
                 _holdTimer = 0f;
             }
         }
+    }
+
+    /// <summary>米 → "xx 厘米"（提示文案用）。</summary>
+    static string Cm(float meters)
+    {
+        return Mathf.RoundToInt(meters * 100f) + " 厘米";
     }
 
     /// <summary>车身右侧到右侧边线的距离（沿行进方向的右手侧量）。</summary>
@@ -928,6 +1009,15 @@ public class Km2RouteDirector : MonoBehaviour
         }
 
         Scene scene = SceneManager.GetActiveScene();
+        PendingDifficulty = difficulty;   // 重考保持当前难度
+        if (!string.IsNullOrEmpty(scene.name)) SceneManager.LoadScene(scene.name);
+    }
+
+    /// <summary>通关后进入挑战模式：重载考场，套用真实科目二规则。</summary>
+    void StartChallenge()
+    {
+        PendingDifficulty = Km2Difficulty.Challenge;
+        Scene scene = SceneManager.GetActiveScene();
         if (!string.IsNullOrEmpty(scene.name)) SceneManager.LoadScene(scene.name);
     }
 
@@ -1019,7 +1109,7 @@ public class Km2RouteDirector : MonoBehaviour
         DrawPanel(card, new Color(0.04f, 0.05f, 0.07f, 0.80f));
 
         string header = string.Format("{0} · {1}/{2}   {3}   {4}",
-            practiceMode ? "练习" : "科目二",
+            practiceMode ? "练习" : (IsChallenge ? "挑战" : "科目二"),
             stage.number, stages.Length, stage.number, stage.title);
         if (stage.points != null && stage.points.Length > 0)
             header += string.Format("   {0}/{1}", Mathf.Min(_point + 1, stage.points.Length), stage.points.Length);
@@ -1187,20 +1277,21 @@ public class Km2RouteDirector : MonoBehaviour
         int detail = _score.Records.Count > 4 ? 4 : _score.Records.Count;
 
         float w = Mathf.Min(700f, Screen.width - 56f);
-        float h = 250f + rows * 28f + detail * 24f + (_score.Failed ? 52f : 0f);
+        float h = 250f + rows * 28f + detail * 24f + 52f;
         Rect card = new Rect((Screen.width - w) * 0.5f, Mathf.Max(12f, (Screen.height - h) * 0.5f), w, h);
         DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
 
         bool passed = _score.Passed;
+        string modeName = IsChallenge ? "科目二挑战" : "科目二考试";
         var title = new GUIStyle(_big) { fontSize = 32, alignment = TextAnchor.MiddleCenter };
         title.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
         GUI.Label(new Rect(card.x + 20f, card.y + 16f, card.width - 40f, 46f),
-            passed ? "科目二考试 · 合格" : "科目二考试 · 不合格", title);
+            modeName + (passed ? " · 合格" : " · 不合格"), title);
 
         var scoreStyle = new GUIStyle(_body) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
         scoreStyle.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
         GUI.Label(new Rect(card.x + 20f, card.y + 62f, card.width - 40f, 38f),
-            "成绩 " + _score.Score + " 分", scoreStyle);
+            "成绩 " + _score.Score + " 分 · " + (IsChallenge ? "挑战模式" : "普通模式"), scoreStyle);
 
         var row = new GUIStyle(_small) { fontSize = 17 };
         float y = card.y + 112f;
@@ -1259,23 +1350,27 @@ public class Km2RouteDirector : MonoBehaviour
         var end = new GUIStyle(_small) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
         end.normal.textColor = new Color(0.72f, 0.76f, 0.82f);
 
+        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 104f, card.width - 40f, 24f),
+            "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
+
+        var btn = new GUIStyle(GUI.skin.button) { fontSize = 20 };
+        Rect btnRect = new Rect(card.x + card.width * 0.5f - 120f, card.y + card.height - 70f, 240f, 42f);
+
         if (_score.Failed)
         {
-            GUI.Label(new Rect(card.x + 20f, card.y + card.height - 104f, card.width - 40f, 24f),
-                "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
-
-            var btn = new GUIStyle(GUI.skin.button) { fontSize = 20 };
-            Rect btnRect = new Rect(card.x + card.width * 0.5f - 110f, card.y + card.height - 70f, 220f, 42f);
             if (GUI.Button(btnRect, "重新开始（Enter）", btn))
                 RestartExam();
-
-            return;
         }
-
-        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 60f, card.width - 40f, 24f),
-            "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
-        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 34f, card.width - 40f, 24f),
-            "本关到此结束", end);
+        else if (!IsChallenge)
+        {
+            // 普通模式通关 → 解锁挑战模式（真实科目二规则）
+            if (GUI.Button(btnRect, "挑战模式（严格规则）", btn))
+                StartChallenge();
+        }
+        else
+        {
+            GUI.Label(btnRect, "挑战模式完成", end);
+        }
     }
 
     static void DrawPanel(Rect r, Color c)

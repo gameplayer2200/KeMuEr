@@ -14429,6 +14429,7 @@ MonoBehaviour:
   teleportOnTutorialComplete: 0
   examSceneName: 
   autoBegin: 1
+  difficulty: 0
   practiceMode: 0
   stages:
   - number: 1
@@ -14446,29 +14447,29 @@ MonoBehaviour:
     bayCenter: {fileID: 1000496373}
     baySize: {x: 2.5, y: 5.4}
     bayYawDeg: 0
-    bayAlignToleranceDeg: 8
-    bayEdgeTolerance: 0.05
+    bayAlignToleranceDeg: 15
+    bayEdgeTolerance: 0.15
     bayRequireReverse: 1
     bayLineFatal: 1
-    timeLimitSeconds: 210
-    midStopSeconds: 2
-    midStopPenalty: 5
+    timeLimitSeconds: 300
+    midStopSeconds: 4
+    midStopPenalty: 2
     lane: {fileID: 0}
-    laneGraceSeconds: 0.25
+    laneGraceSeconds: 0.5
     requireStopAtPoint: 0
     stopPointIndex: 1
     stopLine: {fileID: 0}
     rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.3
-    stopFrontBad: 0.5
+    stopFrontOk: 0.5
+    stopFrontBad: 0.8
     stopFrontPenalty: 10
-    edgeOk: 0.3
-    edgeBad: 0.5
+    edgeOk: 0.5
+    edgeBad: 0.8
     edgePenalty: 10
-    startTimeoutSeconds: 30
-    rollbackFatal: 0.3
+    startTimeoutSeconds: 45
+    rollbackFatal: 0.5
     rollbackPenalty: 10
-    stallPenalty: 10
+    stallPenalty: 5
   - number: 2
     title: "\u4FA7\u65B9\u505C\u8F66"
     points:
@@ -14484,29 +14485,29 @@ MonoBehaviour:
     bayCenter: {fileID: 1809286689}
     baySize: {x: 2.5, y: 6}
     bayYawDeg: 90
-    bayAlignToleranceDeg: 8
-    bayEdgeTolerance: 0.05
+    bayAlignToleranceDeg: 15
+    bayEdgeTolerance: 0.15
     bayRequireReverse: 1
     bayLineFatal: 1
-    timeLimitSeconds: 90
-    midStopSeconds: 2
-    midStopPenalty: 5
+    timeLimitSeconds: 150
+    midStopSeconds: 4
+    midStopPenalty: 2
     lane: {fileID: 0}
-    laneGraceSeconds: 0.25
+    laneGraceSeconds: 0.5
     requireStopAtPoint: 0
     stopPointIndex: 1
     stopLine: {fileID: 0}
     rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.3
-    stopFrontBad: 0.5
+    stopFrontOk: 0.5
+    stopFrontBad: 0.8
     stopFrontPenalty: 10
-    edgeOk: 0.3
-    edgeBad: 0.5
+    edgeOk: 0.5
+    edgeBad: 0.8
     edgePenalty: 10
-    startTimeoutSeconds: 30
-    rollbackFatal: 0.3
+    startTimeoutSeconds: 45
+    rollbackFatal: 0.5
     rollbackPenalty: 10
-    stallPenalty: 10
+    stallPenalty: 5
   - number: 3
     title: "\u5761\u9053\u5B9A\u70B9\u505C\u8F66\u548C\u8D77\u6B65"
     points:
@@ -14516,36 +14517,34 @@ MonoBehaviour:
     - {fileID: 397139598}
     radius: 3
     requireStopAtEnd: 0
-    instruction: "\u4E0A\u5761\uFF0C\u5728\u9EC4\u8272\u505C\u8F66\u7EBF\u524D\u505C\u7A33\uFF1A\u524D\u4FDD\u9669\u6760\u79BB\u7EBF
-      30 \u5398\u7C73\u5185\uFF0C\n\u8F66\u8EAB\u53F3\u4FA7\u79BB\u8FB9\u7EBF 30
-      \u5398\u7C73\u5185\u3002\u505C\u7A33\u540E 30 \u79D2\u5185\u8D77\u6B65\u4E0B\u5761\u3002"
+    instruction: "\u4E0A\u5761\uFF0C\u5728\u9EC4\u8272\u505C\u8F66\u7EBF\u524D\u505C\u7A33\uFF1A\u524D\u4FDD\u9669\u6760\u5C3D\u91CF\u8D34\u8FD1\u505C\u8F66\u7EBF\uFF0C\n\u8F66\u8EAB\u53F3\u4FA7\u9760\u8FB9\u7EBF\u3002\u505C\u7A33\u540E\u6309\u63D0\u793A\u65F6\u95F4\u8D77\u6B65\u4E0B\u5761\u3002"
     bayPointIndex: -1
     bayCenter: {fileID: 0}
     baySize: {x: 2.62, y: 6.4}
     bayYawDeg: 0
-    bayAlignToleranceDeg: 8
-    bayEdgeTolerance: 0.05
+    bayAlignToleranceDeg: 15
+    bayEdgeTolerance: 0.15
     bayRequireReverse: 1
     bayLineFatal: 1
     timeLimitSeconds: 0
-    midStopSeconds: 2
-    midStopPenalty: 5
+    midStopSeconds: 4
+    midStopPenalty: 2
     lane: {fileID: 0}
-    laneGraceSeconds: 0.25
+    laneGraceSeconds: 0.5
     requireStopAtPoint: 1
     stopPointIndex: 2
     stopLine: {fileID: 1495596255}
     rightEdgeLine: {fileID: 137186416}
-    stopFrontOk: 0.3
-    stopFrontBad: 0.5
+    stopFrontOk: 0.5
+    stopFrontBad: 0.8
     stopFrontPenalty: 10
-    edgeOk: 0.3
-    edgeBad: 0.5
+    edgeOk: 0.5
+    edgeBad: 0.8
     edgePenalty: 10
-    startTimeoutSeconds: 30
-    rollbackFatal: 0.3
+    startTimeoutSeconds: 45
+    rollbackFatal: 0.5
     rollbackPenalty: 10
-    stallPenalty: 10
+    stallPenalty: 5
   - number: 4
     title: "\u76F4\u89D2\u8F6C\u5F2F"
     points:
@@ -14559,29 +14558,29 @@ MonoBehaviour:
     bayCenter: {fileID: 0}
     baySize: {x: 2.62, y: 6.4}
     bayYawDeg: 0
-    bayAlignToleranceDeg: 8
-    bayEdgeTolerance: 0.05
+    bayAlignToleranceDeg: 15
+    bayEdgeTolerance: 0.15
     bayRequireReverse: 1
     bayLineFatal: 1
     timeLimitSeconds: 0
-    midStopSeconds: 2
-    midStopPenalty: 5
+    midStopSeconds: 4
+    midStopPenalty: 2
     lane: {fileID: 459685364}
-    laneGraceSeconds: 0.25
+    laneGraceSeconds: 0.5
     requireStopAtPoint: 0
     stopPointIndex: 1
     stopLine: {fileID: 0}
     rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.3
-    stopFrontBad: 0.5
+    stopFrontOk: 0.5
+    stopFrontBad: 0.8
     stopFrontPenalty: 10
-    edgeOk: 0.3
-    edgeBad: 0.5
+    edgeOk: 0.5
+    edgeBad: 0.8
     edgePenalty: 10
-    startTimeoutSeconds: 30
-    rollbackFatal: 0.3
+    startTimeoutSeconds: 45
+    rollbackFatal: 0.5
     rollbackPenalty: 10
-    stallPenalty: 10
+    stallPenalty: 5
   - number: 5
     title: "\u66F2\u7EBF\u884C\u9A76"
     points:
@@ -14596,31 +14595,31 @@ MonoBehaviour:
     bayCenter: {fileID: 0}
     baySize: {x: 2.62, y: 6.4}
     bayYawDeg: 0
-    bayAlignToleranceDeg: 8
-    bayEdgeTolerance: 0.05
+    bayAlignToleranceDeg: 15
+    bayEdgeTolerance: 0.15
     bayRequireReverse: 1
     bayLineFatal: 1
     timeLimitSeconds: 0
-    midStopSeconds: 2
-    midStopPenalty: 5
+    midStopSeconds: 4
+    midStopPenalty: 2
     lane: {fileID: 687073628}
-    laneGraceSeconds: 0.25
+    laneGraceSeconds: 0.5
     requireStopAtPoint: 0
     stopPointIndex: 1
     stopLine: {fileID: 0}
     rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.3
-    stopFrontBad: 0.5
+    stopFrontOk: 0.5
+    stopFrontBad: 0.8
     stopFrontPenalty: 10
-    edgeOk: 0.3
-    edgeBad: 0.5
+    edgeOk: 0.5
+    edgeBad: 0.8
     edgePenalty: 10
-    startTimeoutSeconds: 30
-    rollbackFatal: 0.3
+    startTimeoutSeconds: 45
+    rollbackFatal: 0.5
     rollbackPenalty: 10
-    stallPenalty: 10
-  stopSpeed: 0.42
-  stopHoldSeconds: 0.6
+    stallPenalty: 5
+  stopSpeed: 0.5
+  stopHoldSeconds: 0.4
   arriveHoldSeconds: 0.15
   freezeCarWhenFinished: 1
 --- !u!4 &1246144755

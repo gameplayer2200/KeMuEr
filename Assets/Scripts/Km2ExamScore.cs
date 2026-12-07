@@ -25,13 +25,12 @@ public class Km2ItemResult
 /// <summary>
 /// 科目二成绩册：100 分制、80 分及格。
 /// 扣分只累加；一旦某一项判「不合格」，整场考试立即终止，成绩记 0。
-/// 碰倒锥桶按 10 分一个计（教学关的说法：正式考试扣 10 分）。
+/// 碰倒锥桶一个扣 10 分（教学关不扣）。
 /// </summary>
 public class Km2ExamScore
 {
     public const int FullScore = 100;
     public const int PassScore = 80;
-    public const int ConePenalty = 10;
 
     readonly List<Km2Deduction> _records = new List<Km2Deduction>();
     readonly List<Km2ItemResult> _items = new List<Km2ItemResult>();

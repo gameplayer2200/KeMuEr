@@ -8,9 +8,10 @@ using UnityEngine;
 /// 考试规则自检：坡道定点停车、车道压线、成绩册。
 ///
 /// 做法和库位自检一样：进 Play 模式，把车直接摆到指定位置，让导演按真实规则跑一遍，再看结果。
-///   1) 前保险杠离线 40 厘米（30~50 之间）：扣 10 分，考试继续；
-///   2) 前保险杠离线 60 厘米（超过 50）：判不合格，考试终止，成绩 0；
-///   3) 直角转弯把车摆到车道外：车轮压线判不合格。
+///   1) 前保险杠离线 40 厘米（50 以内）：不扣分，考试继续；
+///   2) 前保险杠离线 65 厘米（50~80 之间）：扣 10 分，考试继续；
+///   3) 前保险杠离线 90 厘米（超过 80）：判不合格，考试终止，成绩 0；
+///   4) 直角转弯把车摆到车道外：车轮压线判不合格；再验证「重新开始」。
 ///
 /// 用 MenuItem「科目二/考试规则自检」触发。状态走 SessionState，进 Play 会做域名重载。
 /// </summary>
@@ -160,7 +161,7 @@ public static class ExamRulesSmokeTest
 
         switch (step)
         {
-            case 0: // 摆到坡道：前保险杠离线 40 厘米
+            case 0: // 摆到坡道：前保险杠离线 40 厘米（放宽后 50 厘米内不扣分）
                 if (since < 1.5f) return;
                 if (exam == null || car == null)
                 {
@@ -175,35 +176,50 @@ public static class ExamRulesSmokeTest
                 NextStep(1, now);
                 break;
 
-            case 1: // 应扣 10 分（30~50 之间），考试继续
+            case 1: // 40 厘米在容差内：不扣分、考试继续
                 if (since < 1.3f) return;
                 Note("· 扣分=" + exam.Score.TotalDeducted + " 已结束=" + exam.IsEnded);
                 Require(!exam.IsEnded, "离线 40 厘米却把考试判停了");
-                Require(exam.Score.TotalDeducted == 10, "离线 40 厘米应扣 10 分，实际扣 " + exam.Score.TotalDeducted);
-                Require(exam.Score.Score == 90, "扣 10 分后成绩应为 90，实际 " + exam.Score.Score);
+                Require(exam.Score.TotalDeducted == 0, "离线 40 厘米不应扣分，实际扣 " + exam.Score.TotalDeducted);
+                Require(exam.Score.Score == 100, "未扣分时成绩应为 100，实际 " + exam.Score.Score);
 
-                // 重新开考，摆到离线 60 厘米
+                // 重新开考，摆到离线 65 厘米（50~80 之间）
                 exam.JumpToStage(2);
                 SetPoint(exam, exam.stages[2].stopPointIndex);
-                PlaceOnRamp(car, exam.stages[2], 0.6f, 0.2f);
-                Note("· 摆车：前保险杠离线 60cm");
+                PlaceOnRamp(car, exam.stages[2], 0.65f, 0.2f);
+                Note("· 摆车：前保险杠离线 65cm");
                 NextStep(2, now);
                 break;
 
-            case 2: // 超过 50 厘米：不合格，考试终止
+            case 2: // 65 厘米：扣 10 分，考试继续
+                if (since < 1.3f) return;
+                Note("· 扣分=" + exam.Score.TotalDeducted + " 已结束=" + exam.IsEnded);
+                Require(!exam.IsEnded, "离线 65 厘米却把考试判停了");
+                Require(exam.Score.TotalDeducted == 10, "离线 65 厘米应扣 10 分，实际扣 " + exam.Score.TotalDeducted);
+                Require(exam.Score.Score == 90, "扣 10 分后成绩应为 90，实际 " + exam.Score.Score);
+
+                // 再摆到离线 90 厘米（超过 80：不合格）
+                exam.JumpToStage(2);
+                SetPoint(exam, exam.stages[2].stopPointIndex);
+                PlaceOnRamp(car, exam.stages[2], 0.9f, 0.2f);
+                Note("· 摆车：前保险杠离线 90cm");
+                NextStep(3, now);
+                break;
+
+            case 3: // 超过 80 厘米：不合格，考试终止
                 if (since < 1.3f) return;
                 Note("· 已结束=" + exam.IsEnded + " 不合格=" + exam.Score.Failed + " 原因=" + exam.Score.FailReason);
-                Require(exam.IsEnded, "离线 60 厘米没有终止考试");
-                Require(exam.Score.Failed, "离线 60 厘米没有判不合格");
+                Require(exam.IsEnded, "离线 90 厘米没有终止考试");
+                Require(exam.Score.Failed, "离线 90 厘米没有判不合格");
                 Require(exam.Score.Score == 0, "不合格时成绩应为 0，实际 " + exam.Score.Score);
                 Require(!exam.Score.Passed, "不合格却判了合格");
 
                 // 直角转弯：先在车道里，再摆到车道外
                 exam.JumpToStage(3);
-                NextStep(3, now);
+                NextStep(4, now);
                 break;
 
-            case 3: // 等车轮先落进车道，再摆出去
+            case 4: // 等车轮先落进车道，再摆出去
                 if (since < 0.6f) return;
                 var lane = exam.stages[3].lane;
                 if (lane == null)
@@ -215,10 +231,10 @@ public static class ExamRulesSmokeTest
                 Vector3 p = car.transform.position;
                 car.ResetToPose(new Vector3(p.x + lane.halfWidth + 1.2f, p.y, p.z), Quaternion.identity);
                 Note("· 摆车：横向偏移出车道");
-                NextStep(4, now);
+                NextStep(5, now);
                 break;
 
-            case 4: // 压线判不合格，再点「重新开始」
+            case 5: // 压线判不合格，再点「重新开始」
                 if (since < 0.9f) return;
                 Note("· 已结束=" + exam.IsEnded + " 不合格=" + exam.Score.Failed + " 原因=" + exam.Score.FailReason);
                 Require(exam.IsEnded, "车轮压线没有终止考试");
@@ -227,10 +243,10 @@ public static class ExamRulesSmokeTest
 
                 Note("· 调用 RestartExam 重考");
                 exam.RestartExam();
-                NextStep(5, now);
+                NextStep(6, now);
                 break;
 
-            case 5: // 重载场景后应自动重新开考，成绩清零
+            case 6: // 重载场景后应自动重新开考，成绩清零
                 if (since < 1.6f) return;
                 var again = UnityEngine.Object.FindObjectOfType<Km2RouteDirector>();
                 Require(again != null, "重开后场景里找不到 Km2RouteDirector");
@@ -241,20 +257,45 @@ public static class ExamRulesSmokeTest
                     Require(again.IsActive, "重开后没有重新开考");
                     Require(!again.IsEnded, "重开后成绩单还挂着");
                     Require(again.Score.TotalDeducted == 0, "重开后扣分没清零：" + again.Score.TotalDeducted);
+
+                    // 难度预设：挑战模式应回到真实科目二的严格参数
+                    var apply = typeof(Km2RouteDirector).GetMethod("ApplyDifficultyPreset",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    Require(apply != null, "找不到 ApplyDifficultyPreset");
+                    if (apply != null)
+                    {
+                        again.difficulty = Km2Difficulty.Challenge;
+                        apply.Invoke(again, null);
+                        Km2Stage c1 = again.stages[0];
+                        Note("· 挑战模式：限时=" + c1.timeLimitSeconds + " 中途停车=" + c1.midStopSeconds
+                             + " 坡道=" + c1.stopFrontOk + "/" + c1.stopFrontBad + " 摆正=" + c1.bayAlignToleranceDeg);
+                        Require(c1.timeLimitSeconds == 210f, "挑战模式倒车入库限时应为 210 秒");
+                        Require(c1.midStopSeconds == 2f, "挑战模式中途停车阈值应为 2 秒");
+                        Require(c1.stopFrontOk == 0.3f, "挑战模式坡道容差应为 30 厘米");
+
+                        again.difficulty = Km2Difficulty.Normal;
+                        apply.Invoke(again, null);
+                        Km2Stage n1 = again.stages[0];
+                        Note("· 普通模式：限时=" + n1.timeLimitSeconds + " 中途停车=" + n1.midStopSeconds
+                             + " 坡道=" + n1.stopFrontOk + "/" + n1.stopFrontBad);
+                        Require(n1.timeLimitSeconds == 0f, "普通模式不应限时");
+                        Require(n1.midStopSeconds == 0f, "普通模式不应判中途停车");
+                        Require(n1.stopFrontOk == 0.5f, "普通模式坡道容差应为 50 厘米");
+                    }
                 }
 
                 Note("· 切到练习场景，检查手柄组合键选关的冻结/恢复");
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Test");
-                NextStep(6, now);
+                NextStep(7, now);
                 break;
 
-            case 6: // 练习场：打开手柄选关应冻结驾驶，关闭后恢复
+            case 7: // 练习场：打开手柄选关应冻结驾驶，关闭后恢复
                 if (since < 2.0f) return;
                 var lm = UnityEngine.Object.FindObjectOfType<LevelManager>();
-                var car6 = UnityEngine.Object.FindObjectOfType<CarController>();
+                var car7 = UnityEngine.Object.FindObjectOfType<CarController>();
                 Require(lm != null, "练习场景里找不到 LevelManager");
-                Require(car6 != null, "练习场景里找不到 CarController");
-                if (lm != null && car6 != null)
+                Require(car7 != null, "练习场景里找不到 CarController");
+                if (lm != null && car7 != null)
                 {
                     var open = typeof(LevelManager).GetMethod("OpenPadMenu",
                         System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -268,14 +309,14 @@ public static class ExamRulesSmokeTest
                     {
                         open.Invoke(lm, null);
                         bool menuOpen = (bool)openField.GetValue(lm);
-                        Note("· 打开选关：menuOpen=" + menuOpen + " 车辆可操作=" + car6.DrivingEnabled);
+                        Note("· 打开选关：menuOpen=" + menuOpen + " 车辆可操作=" + car7.DrivingEnabled);
                         Require(menuOpen, "调用 OpenPadMenu 后菜单没打开");
-                        Require(!car6.DrivingEnabled, "选关打开后车辆没有被冻结输入");
+                        Require(!car7.DrivingEnabled, "选关打开后车辆没有被冻结输入");
 
                         close.Invoke(lm, null);
-                        Note("· 关闭选关：车辆可操作=" + car6.DrivingEnabled);
+                        Note("· 关闭选关：车辆可操作=" + car7.DrivingEnabled);
                         Require(!(bool)openField.GetValue(lm), "调用 ClosePadMenu 后菜单没关闭");
-                        Require(car6.DrivingEnabled, "关闭选关后没有恢复驾驶输入");
+                        Require(car7.DrivingEnabled, "关闭选关后没有恢复驾驶输入");
                     }
                 }
                 Stop();

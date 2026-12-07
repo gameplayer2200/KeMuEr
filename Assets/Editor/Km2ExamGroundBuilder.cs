@@ -227,7 +227,9 @@ public static class Km2ExamGroundBuilder
             bayCenter = bay1Anchor,
             baySize = new Vector2(Bay1Width, Bay1Length),
             bayYawDeg = 0f,
-            timeLimitSeconds = 210f
+            bayAlignToleranceDeg = 15f,
+            bayEdgeTolerance = 0.15f,
+            timeLimitSeconds = 300f
         };
 
         var s2 = new Km2Stage
@@ -247,7 +249,9 @@ public static class Km2ExamGroundBuilder
             bayCenter = bay2Anchor,
             baySize = new Vector2(Bay2Width, Bay2Length),
             bayYawDeg = 90f,
-            timeLimitSeconds = 90f
+            bayAlignToleranceDeg = 15f,
+            bayEdgeTolerance = 0.15f,
+            timeLimitSeconds = 150f
         };
 
         var s3 = new Km2Stage
@@ -262,7 +266,7 @@ public static class Km2ExamGroundBuilder
                 Marker(route, "S3_3", new Vector3(CornerX, RampHeight(26f), 26f), 0f)
             },
             radius = 3f,
-            instruction = "上坡，在黄色停车线前停稳：前保险杠离线 30 厘米内，\n车身右侧离边线 30 厘米内。停稳后 30 秒内起步下坡。",
+            instruction = "上坡，在黄色停车线前停稳：前保险杠尽量贴近停车线，\n车身右侧靠边线。停稳后按提示时间起步下坡。",
             requireStopAtPoint = true,
             stopPointIndex = 2,
             stopLine = stopLine,
