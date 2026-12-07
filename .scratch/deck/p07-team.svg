@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect x="0" y="0" width="960" height="540" fill="#F2F3F5"/>
+
+  <text x="64" y="76" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="24" font-weight="700" fill="#1A1D21">场景、操作与语音：支撑整场考试的三层</text>
+  <text x="64" y="106" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#8A9199">从一座园区，到一辆开得动的教练车，再到每一句提示</text>
+
+  <!-- ============ 三列 ============ -->
+  <!-- 列 1 场景 -->
+  <rect x="64" y="146" width="264" height="330" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <rect x="64" y="146" width="264" height="4" fill="#5B9BD5"/>
+  <text x="88" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#1A1D21">场景</text>
+  <rect x="88" y="200" width="216" height="1" fill="#E9EDF1"/>
+
+  <circle cx="96" cy="230" r="3" fill="#5B9BD5"/>
+  <text x="110" y="235" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">拼出一座城市场景</text>
+  <circle cx="96" cy="262" r="3" fill="#5B9BD5"/>
+  <text x="110" y="267" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">道路 / 路口 / 拱桥</text>
+  <circle cx="96" cy="294" r="3" fill="#5B9BD5"/>
+  <text x="110" y="299" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">建筑 / 树木 / 路牌</text>
+  <circle cx="96" cy="326" r="3" fill="#5B9BD5"/>
+  <text x="110" y="331" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">锥桶与停放的车辆</text>
+
+  <rect x="88" y="362" width="216" height="88" rx="4" fill="#F7F8FA"/>
+  <text x="100" y="386" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#5B9BD5">低多边形</text>
+  <text x="100" y="408" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">水泥灰地面、白线、</text>
+  <text x="100" y="428" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">黄黑反光锥 —— 和真实</text>
+  <text x="100" y="444" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">教练场同一个调子</text>
+
+  <!-- 列 2 操作 -->
+  <rect x="348" y="146" width="264" height="330" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <rect x="348" y="146" width="264" height="4" fill="#4CAF6E"/>
+  <text x="372" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#1A1D21">操作</text>
+  <rect x="372" y="200" width="216" height="1" fill="#E9EDF1"/>
+
+  <circle cx="380" cy="230" r="3" fill="#4CAF6E"/>
+  <text x="394" y="235" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">运动学自行车模型</text>
+  <circle cx="380" cy="262" r="3" fill="#4CAF6E"/>
+  <text x="394" y="267" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">不依赖 WheelCollider</text>
+  <circle cx="380" cy="294" r="3" fill="#4CAF6E"/>
+  <text x="394" y="299" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">油门 / 刹车 / 手刹</text>
+  <circle cx="380" cy="326" r="3" fill="#4CAF6E"/>
+  <text x="394" y="331" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">三挡：R / N / 1</text>
+
+  <rect x="372" y="362" width="216" height="88" rx="4" fill="#F7F8FA"/>
+  <text x="384" y="386" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#4CAF6E">为什么不用 WheelCollider</text>
+  <text x="384" y="408" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">它靠物理模拟，低速下会</text>
+  <text x="384" y="428" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">抖、会打滑。而科目二只有</text>
+  <text x="384" y="444" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">20 km/h，必须跟手</text>
+
+  <!-- 列 3 语音 -->
+  <rect x="632" y="146" width="264" height="330" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <rect x="632" y="146" width="264" height="4" fill="#9B6BD6"/>
+  <text x="656" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#1A1D21">语音</text>
+  <rect x="656" y="200" width="216" height="1" fill="#E9EDF1"/>
+
+  <circle cx="664" cy="230" r="3" fill="#9B6BD6"/>
+  <text x="678" y="235" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">18 条语音引导</text>
+  <circle cx="664" cy="262" r="3" fill="#9B6BD6"/>
+  <text x="678" y="267" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">教学六步 + 五项 + 完成</text>
+  <circle cx="664" cy="294" r="3" fill="#9B6BD6"/>
+  <text x="678" y="299" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">10 种车辆音效</text>
+  <circle cx="664" cy="326" r="3" fill="#9B6BD6"/>
+  <text x="678" y="331" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">底部同步字幕</text>
+
+  <rect x="656" y="362" width="216" height="88" rx="4" fill="#F7F8FA"/>
+  <text x="668" y="386" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#9B6BD6">运行期自建音频总线</text>
+  <text x="668" y="408" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">不往场景里挂组件，</text>
+  <text x="668" y="428" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">场景文件零改动，多人</text>
+  <text x="668" y="444" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3A4046">协作时不会互相覆盖</text>
+</svg>

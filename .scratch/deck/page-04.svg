@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect x="0" y="0" width="960" height="540" fill="#F2F3F5"/>
+
+  <text x="64" y="76" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="24" font-weight="700" fill="#1A1D21">一套代码，两种手柄</text>
+  <text x="64" y="106" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#8A9199">数字键号不可能相同，能对齐的是「颜色 → 功能」这一层</text>
+
+  <!-- ============ 两列对照表 ============ -->
+  <!-- 表头 -->
+  <rect x="64" y="150" width="832" height="52" fill="#2B3036"/>
+  <text x="96" y="183" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#F2F3F5">功能</text>
+  <text x="356" y="183" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#F2F3F5">外接四键板</text>
+  <text x="648" y="183" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#F2F3F5">Xbox 手柄</text>
+
+  <!-- 行 1 前进挡 -->
+  <rect x="64" y="202" width="832" height="66" fill="#FFFFFF"/>
+  <text x="96" y="242" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#1A1D21">1 前进挡</text>
+  <text x="356" y="242" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#3A4046">键 3</text>
+  <rect x="640" y="230" width="18" height="18" rx="3" fill="#4CAF6E"/>
+  <text x="670" y="245" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#4CAF6E">A</text>
+
+  <!-- 行 2 倒挡 -->
+  <rect x="64" y="268" width="832" height="66" fill="#F7F8FA"/>
+  <text x="96" y="308" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#1A1D21">R 倒挡</text>
+  <text x="356" y="308" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#3A4046">键 9</text>
+  <rect x="640" y="296" width="18" height="18" rx="3" fill="#E05C4A"/>
+  <text x="670" y="311" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#E05C4A">B</text>
+
+  <!-- 行 3 手刹 -->
+  <rect x="64" y="334" width="832" height="66" fill="#FFFFFF"/>
+  <text x="96" y="374" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#1A1D21">手刹</text>
+  <text x="356" y="374" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#3A4046">键 6</text>
+  <rect x="640" y="362" width="18" height="18" rx="3" fill="#E8B33C"/>
+  <text x="670" y="377" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#E8B33C">Y</text>
+
+  <!-- 行 4 切视角 -->
+  <rect x="64" y="400" width="832" height="66" fill="#F7F8FA"/>
+  <text x="96" y="440" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#1A1D21">切视角</text>
+  <text x="356" y="440" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#3A4046">键 0</text>
+  <rect x="640" y="428" width="18" height="18" rx="3" fill="#5B9BD5"/>
+  <text x="670" y="443" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#5B9BD5">X</text>
+</svg>

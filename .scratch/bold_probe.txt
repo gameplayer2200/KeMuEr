@@ -1,0 +1,74 @@
+slide2 | '把五个考点排进一张城市场景' | bold=True size=18.0
+slide2 | '五个考点复用园区现有道路与模型，只规划位' | bold=False size=9.75
+slide2 | '1' | bold=True size=10.5
+slide2 | '倒车入库' | bold=True size=12.0
+slide2 | '主路北段 · 新建库位' | bold=False size=9.0
+slide2 | '2' | bold=True size=10.5
+slide2 | '侧方停车' | bold=True size=12.0
+slide2 | '主路南段 · 新建库位' | bold=False size=9.0
+slide2 | '3' | bold=True size=10.5
+slide2 | '坡道定点停车和起步' | bold=True size=12.0
+slide2 | '复用拱桥 · 坡度过陡' | bold=False size=9.0
+slide2 | '4' | bold=True size=10.5
+slide2 | '直角转弯' | bold=True size=12.0
+slide2 | '东南路口 · 复用' | bold=False size=9.0
+slide2 | '5' | bold=True size=10.5
+slide2 | '曲线行驶' | bold=True size=12.0
+slide2 | '西北波浪路 · 复用' | bold=False size=9.0
+slide2 | '顺序是硬约束' | bold=True size=11.25
+slide2 | '倒车入库必须第一，曲线行驶必须最后。' | bold=False size=9.75
+slide2 | '坡道按需求挪到第三位，不是地理上的直线顺' | bold=False size=9.75
+slide2 | '库位要贴着主路放' | bold=True size=11.25
+slide2 | '引车道和库位都得落在路面范围内。' | bold=False size=9.75
+slide2 | '超出路宽，车就开在草地上了。' | bold=False size=9.75
+slide2 | '坡道是这个场景里的变数' | bold=True size=11.25
+slide2 | '园区里那座拱桥坡度 12–15 度，比真' | bold=False size=9.75
+slide2 | '的 6.8 度陡一倍。用它做坡道项目，难' | bold=False size=9.75
+slide2 | '和手感都要重新标定 —— 这是个待定项。' | bold=False size=9.75
+slide3 | '考场现状：一座低多边形小城' | bold=True size=18.0
+slide10 | '场景、操作与语音：支撑整场考试的三层' | bold=True size=18.0
+slide10 | '从一座园区，到一辆开得动的教练车，再到每' | bold=False size=9.75
+slide10 | '场景' | bold=True size=12.75
+slide10 | '拼出一座城市场景' | bold=False size=9.75
+slide10 | '道路 / 路口 / 拱桥' | bold=False size=9.75
+slide10 | '建筑 / 树木 / 路牌' | bold=False size=9.75
+slide10 | '锥桶与停放的车辆' | bold=False size=9.75
+slide10 | '低多边形' | bold=True size=9.0
+slide10 | '水泥灰地面、白线、' | bold=False size=9.0
+slide10 | '黄黑反光锥 —— 和真实' | bold=False size=9.0
+slide10 | '教练场同一个调子' | bold=False size=9.0
+slide10 | '操作' | bold=True size=12.75
+slide10 | '运动学自行车模型' | bold=False size=9.75
+slide10 | '不依赖 WheelCollider' | bold=False size=9.75
+slide10 | '油门 / 刹车 / 手刹' | bold=False size=9.75
+slide10 | '三挡：R / N / 1' | bold=False size=9.75
+slide10 | '为什么不用 WheelCollider' | bold=True size=9.0
+slide10 | '它靠物理模拟，低速下会' | bold=False size=9.0
+slide10 | '抖、会打滑。而科目二只有' | bold=False size=9.0
+slide10 | '20 km/h，必须跟手' | bold=False size=9.0
+slide10 | '语音' | bold=True size=12.75
+slide10 | '20 条语音引导' | bold=False size=9.75
+slide10 | '教学七步 + 五项 + 完成' | bold=False size=9.75
+slide10 | '10 种车辆音效' | bold=False size=9.75
+slide10 | '底部同步字幕' | bold=False size=9.75
+slide10 | '运行期自建音频总线' | bold=True size=9.0
+slide10 | '不往场景里挂组件，' | bold=False size=9.0
+slide10 | '场景文件零改动，多人' | bold=False size=9.0
+slide10 | '协作时不会互相覆盖' | bold=False size=9.0
+slide15 | '汇报到这里' | bold=True size=18.0
+slide15 | '做完了' | bold=True size=11.25
+slide15 | '五个考点在同一场景跑通' | bold=False size=9.75
+slide15 | '两项入库改成硬判定' | bold=False size=9.75
+slide15 | '手柄适配：三道坎 + 映射表' | bold=False size=9.75
+slide15 | '坡道从穿模到能真的爬' | bold=False size=9.75
+slide15 | '验过了' | bold=True size=11.25
+slide15 | '20 个库位判定用例' | bold=False size=9.75
+slide15 | 'Play 模式两项自动自检' | bold=False size=9.75
+slide15 | '编译零错误零警告' | bold=False size=9.75
+slide15 | '音频资源 30 个全通过' | bold=False size=9.75
+slide15 | '还没定' | bold=True size=11.25
+slide15 | '车头是否需要朝外' | bold=False size=9.75
+slide15 | '库宽 2.62 m 是否放宽' | bold=False size=9.75
+slide15 | '坡道 12–15 度偏陡' | bold=False size=9.75
+slide15 | '压线是否要判罚' | bold=False size=9.75
+slide15 | '谢谢' | bold=False size=9.75

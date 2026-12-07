@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect x="0" y="0" width="960" height="540" fill="#F2F3F5"/>
+
+  <text x="64" y="76" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="24" font-weight="700" fill="#1A1D21">把五个考点排进一张城市场景</text>
+  <text x="64" y="106" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#8A9199">五个考点复用园区现有道路与模型，只规划位置和先后顺序</text>
+
+  <!-- ============ 左侧：五段流程链 ============ -->
+  <!-- 块 1 -->
+  <rect x="64" y="134" width="366" height="56" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <circle cx="94" cy="162" r="15" fill="#E05C4A"/>
+  <text x="94" y="167" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="122" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#1A1D21">倒车入库</text>
+  <text x="122" y="178" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#8A9199">主路北段 · 新建库位</text>
+
+  <path d="M 94 192 L 94 206" stroke="#C7CDD4" stroke-width="2"/>
+  <path d="M 90 202 L 94 208 L 98 202 Z" fill="#C7CDD4"/>
+
+  <!-- 块 2 -->
+  <rect x="64" y="210" width="366" height="56" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <circle cx="94" cy="238" r="15" fill="#5B9BD5"/>
+  <text x="94" y="243" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="122" y="233" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#1A1D21">侧方停车</text>
+  <text x="122" y="254" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#8A9199">主路南段 · 新建库位</text>
+
+  <path d="M 94 268 L 94 282" stroke="#C7CDD4" stroke-width="2"/>
+  <path d="M 90 278 L 94 284 L 98 278 Z" fill="#C7CDD4"/>
+
+  <!-- 块 3 -->
+  <rect x="64" y="286" width="366" height="56" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <circle cx="94" cy="314" r="15" fill="#E8B33C"/>
+  <text x="94" y="319" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">3</text>
+  <text x="122" y="309" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#1A1D21">坡道定点停车和起步</text>
+  <text x="122" y="330" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#8A9199">复用拱桥 · 坡度过陡</text>
+
+  <path d="M 94 344 L 94 358" stroke="#C7CDD4" stroke-width="2"/>
+  <path d="M 90 354 L 94 360 L 98 354 Z" fill="#C7CDD4"/>
+
+  <!-- 块 4 -->
+  <rect x="64" y="362" width="366" height="56" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <circle cx="94" cy="390" r="15" fill="#4CAF6E"/>
+  <text x="94" y="395" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">4</text>
+  <text x="122" y="385" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#1A1D21">直角转弯</text>
+  <text x="122" y="406" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#8A9199">东南路口 · 复用</text>
+
+  <path d="M 94 420 L 94 434" stroke="#C7CDD4" stroke-width="2"/>
+  <path d="M 90 430 L 94 436 L 98 430 Z" fill="#C7CDD4"/>
+
+  <!-- 块 5 -->
+  <rect x="64" y="438" width="366" height="56" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <circle cx="94" cy="466" r="15" fill="#9B6BD6"/>
+  <text x="94" y="471" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">5</text>
+  <text x="122" y="461" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#1A1D21">曲线行驶</text>
+  <text x="122" y="482" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#8A9199">西北波浪路 · 复用</text>
+
+  <!-- ============ 右侧：三张说明卡 ============ -->
+  <!-- 卡 1 -->
+  <rect x="470" y="134" width="426" height="106" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <rect x="470" y="134" width="4" height="106" fill="#E8B33C"/>
+  <text x="492" y="162" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#1A1D21">顺序是硬约束</text>
+  <text x="492" y="190" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">倒车入库必须第一，曲线行驶必须最后。</text>
+  <text x="492" y="214" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">坡道按需求挪到第三位，不是地理上的直线顺序。</text>
+
+  <!-- 卡 2 -->
+  <rect x="470" y="254" width="426" height="106" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <rect x="470" y="254" width="4" height="106" fill="#E05C4A"/>
+  <text x="492" y="282" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#1A1D21">库位要贴着主路放</text>
+  <text x="492" y="310" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">引车道和库位都得落在路面范围内。</text>
+  <text x="492" y="334" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">超出路宽，车就开在草地上了。</text>
+
+  <!-- 卡 3 -->
+  <rect x="470" y="374" width="426" height="120" rx="6" fill="#FFFFFF" stroke="#DDE1E6" stroke-width="1"/>
+  <rect x="470" y="374" width="4" height="120" fill="#5B9BD5"/>
+  <text x="492" y="402" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#1A1D21">坡道是这个场景里的变数</text>
+  <text x="492" y="430" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">园区里那座拱桥坡度 12–15 度，比真考场</text>
+  <text x="492" y="452" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">的 6.8 度陡一倍。用它做坡道项目，难度</text>
+  <text x="492" y="474" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3A4046">和手感都要重新标定 —— 这是个待定项。</text>
+</svg>
