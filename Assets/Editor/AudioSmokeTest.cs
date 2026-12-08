@@ -193,7 +193,7 @@ public static class AudioSmokeTest
         SessionState.SetBool(KeyFrozen, false);
         SessionState.SetString(KeyErrorText, "");
 
-        EditorSceneManager.OpenScene("Assets/Scenes/L1_Tutorial.unity");
+        EditorSceneManager.OpenScene(TutorialSceneBuilder.ScenePath);
 
         Application.logMessageReceived -= OnLog;
         Application.logMessageReceived += OnLog;

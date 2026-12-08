@@ -63,21 +63,20 @@ public class ChaseCamera : MonoBehaviour
         if (target == null) return;
         if (_input == null) ResolveInput();
 
-        Vector3 desired;
-        float st;
-
+        // 俯视：固定朝向（屏幕上方永远是世界 +Z），只跟车平移，不跟车头转。
+        // 之前是「从相机位置看向车」，相机被跟着拽、稍微一滞后视线就斜，画面就来回拧。
         if (TopDown)
         {
-            desired = target.position + Vector3.up * topDownHeight;
-            st = topDownSmoothTime;
-        }
-        else
-        {
-            desired = target.position + target.rotation * chaseOffset;
-            st = smoothTime;
+            Vector3 topDesired = target.position + Vector3.up * topDownHeight;
+            transform.position = Vector3.SmoothDamp(transform.position, topDesired, ref _velocity, topDownSmoothTime);
+
+            Quaternion fixedLook = Quaternion.Euler(90f, 0f, 0f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, fixedLook, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            return;
         }
 
-        transform.position = Vector3.SmoothDamp(transform.position, desired, ref _velocity, st);
+        Vector3 desired = target.position + target.rotation * chaseOffset;
+        transform.position = Vector3.SmoothDamp(transform.position, desired, ref _velocity, smoothTime);
 
         Vector3 dir = (target.position + Vector3.up * lookHeight) - transform.position;
         if (dir.sqrMagnitude < 0.0001f) return;

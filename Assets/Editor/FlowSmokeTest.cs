@@ -74,7 +74,7 @@ public static class FlowSmokeTest
         SessionState.SetString(KeyNotes, "");
         SessionState.SetInt(KeyStep, 0);
 
-        EditorSceneManager.OpenScene("Assets/Scenes/L1_Tutorial.unity");
+        EditorSceneManager.OpenScene(Km2ExamGroundBuilder.ScenePath);
 
         Application.logMessageReceived -= OnLog;
         Application.logMessageReceived += OnLog;
@@ -192,6 +192,10 @@ public static class FlowSmokeTest
                 Require(exam.IsEnded, "DebugFinish 之后 IsEnded 仍是 false");
                 Require(!car.DrivingEnabled, "结算时车辆没有冻结（DrivingEnabled 仍为 true）");
                 Require(exam.ElapsedSeconds >= 0f, "用时是负数：" + exam.ElapsedSeconds);
+                Require(exam.Score != null, "结算时没有成绩册");
+                Require(exam.Score.Score >= 0 && exam.Score.Score <= Km2ExamScore.FullScore,
+                    "成绩超出 0~100：" + exam.Score.Score);
+                Require(exam.Score.Items.Count == exam.stages.Length, "分项成绩数量和科目数对不上");
                 Note("· 结算 IsEnded=" + exam.IsEnded + " 用时=" + Km2RouteDirector.FormatTime(exam.ElapsedSeconds)
                      + " 锥桶=" + exam.ConesHit + " 车辆可操作=" + car.DrivingEnabled);
                 Stop();

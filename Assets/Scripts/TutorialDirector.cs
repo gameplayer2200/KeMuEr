@@ -34,7 +34,7 @@ public class TutorialDirector : MonoBehaviour
     static readonly LessonStep[] Steps =
     {
         new LessonStep("挂 1 档 · 绿键",
-            "按手柄绿色按键（键 3）或键盘 1 = 挂前进挡。\n右上角仪表会从「N 空挡」变成「1 前进挡」。"),
+            "按手柄绿色按键（键 3）或键盘 E = 挂前进挡。\n右上角仪表会从「N 空挡」变成「1 前进挡」。"),
         new LessonStep("松手刹 · 黄键",
             "上车时手刹是拉着的（右上角仪表显示「手刹」）。\n按黄键松开它，灯灭了车才会动。"),
         new LessonStep("油门 · 摇杆前推",

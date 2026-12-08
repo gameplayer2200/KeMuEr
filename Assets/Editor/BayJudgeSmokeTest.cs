@@ -64,7 +64,7 @@ public static class BayJudgeSmokeTest
         SessionState.SetString("BaySmoke.Report", "");
         SessionState.SetInt(KeyStep, 0);
 
-        EditorSceneManager.OpenScene("Assets/Scenes/L1_Tutorial.unity");
+        EditorSceneManager.OpenScene(Km2ExamGroundBuilder.ScenePath);
 
         Application.logMessageReceived -= OnLog;
         Application.logMessageReceived += OnLog;

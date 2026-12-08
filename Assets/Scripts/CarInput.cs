@@ -13,7 +13,7 @@ public enum DriveGear
 ///
 /// 手柄（自制 X1K4 + Pro Micro，模拟标准 HID Gamepad）：
 ///   X 轴 = 方向盘，Y 轴 = 油门/刹车，5 个按键走 <see cref="buttonIndices"/>，摇杆按下 = 切镜头。
-/// 键盘：A/D 或 ←/→ 方向盘，W/↑ 油门，S/↓ 刹车，R 倒挡，1 前进挡，空格/G 手刹，Q 切视角。
+/// 键盘：A/D 或 ←/→ 方向盘，W/↑ 油门，S/↓ 刹车，R 倒挡，E 前进挡，空格 手刹，Q 切视角。
 ///
 /// 三件为自制手柄专门做的事：
 ///   1) 轴名候选列表：不同的 HID 描述符会把摇杆报在 axis 0/1（X/Y）或 2/3（Z/Rz）上，
@@ -94,6 +94,7 @@ public class CarInput : MonoBehaviour, IDrivingInput
     // 设备轮询（避免每帧 GetJoystickNames 产生 GC）
     float _pollTimer;
     string[] _joyNames = new string[0];
+    string _lastDeviceSignature = "";
 
     // 扫描模式（BeginScan 时按当前是否有空余键重建：切视角没绑就只扫三步）
     static readonly CarAction[] FullScanOrder =
@@ -206,6 +207,20 @@ public class CarInput : MonoBehaviour, IDrivingInput
             if (!string.IsNullOrEmpty(_joyNames[i])) count++;
 
         JoystickConnected = useJoystick && count > 0;
+
+        // 设备插拔后自动重新识别布局：Auto 模式下，插上四键板子会自动切到 0/3/6/9 的键位
+        string signature = string.Join("|", _joyNames);
+        if (signature != _lastDeviceSignature)
+        {
+            _lastDeviceSignature = signature;
+            if (profile == ControlProfileKind.Auto)
+            {
+                ApplyProfile();
+                ProbeAxes();
+                _calibrated = !JoystickAxesOk;
+                Debug.Log("[输入] 检测到设备变化，重新识别布局 → " + CurrentProfileName);
+            }
+        }
     }
 
     /// <summary>依次尝试候选轴名，第一个能读到的胜出。读不到就退回键盘。</summary>
@@ -381,10 +396,10 @@ public class CarInput : MonoBehaviour, IDrivingInput
             _cameraHold = 0f;
         }
 
-        if (JoyDown(buttonDrive) || Input.GetKeyDown(KeyCode.Alpha1)) Fire(CarAction.Drive);
+        if (JoyDown(buttonDrive) || Input.GetKeyDown(KeyCode.E)) Fire(CarAction.Drive);
         if (JoyDown(buttonReverse) || Input.GetKeyDown(KeyCode.R)) Fire(CarAction.Reverse);
 
-        if (JoyDown(buttonHandbrake) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.G))
+        if (JoyDown(buttonHandbrake) || Input.GetKeyDown(KeyCode.Space))
         {
             Handbrake = !Handbrake;
             Fire(CarAction.Handbrake);
@@ -484,6 +499,18 @@ public class CarInput : MonoBehaviour, IDrivingInput
             case CarAction.Handbrake: buttonHandbrake = index; break;
             case CarAction.Camera: buttonCamera = index; break;
         }
+    }
+
+    /// <summary>手柄上某个动作对应的键现在是不是按着（组合键用）。</summary>
+    public bool IsButtonHeld(CarAction action)
+    {
+        return JoyHeld(GetButtonIndex(action));
+    }
+
+    /// <summary>手柄上某个动作对应的键这一帧是不是刚按下（菜单确认/退出用）。</summary>
+    public bool IsButtonDown(CarAction action)
+    {
+        return JoyDown(GetButtonIndex(action));
     }
 
     bool JoyDown(int index)
