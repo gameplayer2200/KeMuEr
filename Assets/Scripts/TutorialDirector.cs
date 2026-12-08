@@ -254,7 +254,7 @@ public class TutorialDirector : MonoBehaviour
     /// <summary>科目二接管后，第一关的 HUD 就不再画，避免两块卡片叠在一起。</summary>
     bool HandOverToExam()
     {
-        return Km2RouteDirector.ExamActive;
+        return Km2RouteDirector.ExamActive || Km2RouteDirector.FreeRoamActive;
     }
 
     void OnGUI()

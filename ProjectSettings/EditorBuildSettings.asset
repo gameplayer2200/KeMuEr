@@ -6,9 +6,27 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Menu.unity
+    guid: ed88887edc773d246a4b5bc5be7c4493
+  - enabled: 1
     path: Assets/Scenes/Test.unity
     guid: e28dfce3a69463d40b3190d816115b11
   - enabled: 1
     path: Assets/Scenes/Km2_Exam.unity
     guid: a828a02fdc67c7b48915c53eaba4b61c
+  - enabled: 1
+    path: Assets/Scenes/Train/Train_BayReverse.unity
+    guid: df70739d2a0484144ab56dbf99fd942a
+  - enabled: 1
+    path: Assets/Scenes/Train/Train_ParallelPark.unity
+    guid: 909fed45e30591f44912cd64d9079eb9
+  - enabled: 1
+    path: Assets/Scenes/Train/Train_SlopeStop.unity
+    guid: 39cd34b32beee2744967fd8b4e5415a9
+  - enabled: 1
+    path: Assets/Scenes/Train/Train_RightAngle.unity
+    guid: dc5b3b74c034e1d458b8714e938cf1eb
+  - enabled: 1
+    path: Assets/Scenes/Train/Train_CurveS.unity
+    guid: f01cc8cc3db005042bba7f4722eeeb24
   m_configObjects: {}

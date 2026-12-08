@@ -150,6 +150,9 @@ public class Km2RouteDirector : MonoBehaviour
     [Tooltip("场景一加载就自动开考（考场专用场景用）。")]
     public bool autoBegin;
 
+    [Tooltip("抬头显示里的模式名。留空 = 按难度自动取「科目二 / 练习 / 挑战」；专项训练场填「训练」。")]
+    public string modeLabel = "";
+
     [Tooltip("考试难度。普通 = 放宽规则；挑战 = 照搬真实科目二。")]
     public Km2Difficulty difficulty = Km2Difficulty.Normal;
 
@@ -161,6 +164,25 @@ public class Km2RouteDirector : MonoBehaviour
 
     [Tooltip("练习模式：判不合格不终止考试，跑完一圈后加载正式考场（examSceneName）。")]
     public bool practiceMode;
+
+    [Tooltip("练习场：教学结束后先让玩家自由开，按确认键再开始科目练习")]
+    public bool freeRoamAfterTutorial;
+
+    [Tooltip("练习场：教学结束后弹两个选项（回主菜单做专项训练 / 留在地图自由练）")]
+    public bool choiceAfterTutorial;
+
+    [Header("专项训练")]
+    [Tooltip("训练场的结算改成「再次训练 / 记入成绩」，分数记到 Km2Records.SubjectBest")]
+    public bool trainingMode;
+
+    [Tooltip("专项键名，取 Km2Records.SubjectKeys：bay / parallel / slope / corner / curve")]
+    public string trainingSubject;
+
+    [Tooltip("结算面板上显示的科目名，留空则用场景里唯一一科的 title")]
+    public string trainingTitle;
+
+    [Tooltip("自由练习阶段面板的第二行提示")]
+    public string freeRoamHint = "按 回车 / 绿键 开始三项练习（坡道 · 直角 · 曲线）    Esc 暂停 · 回菜单去「专项训练」";
 
     [Header("考试科目（按编号顺序）")]
     public Km2Stage[] stages = new Km2Stage[0];
@@ -184,6 +206,16 @@ public class Km2RouteDirector : MonoBehaviour
     int _point;
     float _holdTimer;
     bool _active;
+    bool _freeRoam;
+    float _freeRoamAt;
+    bool _choice;            // 教学完成后那张二选一面板
+    int _choiceSel;
+    Rect _choiceA, _choiceB; // 鼠标点击用
+    float _hs = 1f;     // HUD 缩放：以 900 像素高为基准
+    float _vw, _vh;     // 缩放后的虚拟分辨率
+
+    /// <summary>自由练习阶段：第一关的教学 HUD 需要让位。</summary>
+    public static bool FreeRoamActive;
     bool _finished;
     string _toast = "";
     float _toastUntil;
@@ -312,6 +344,7 @@ public class Km2RouteDirector : MonoBehaviour
 
     void OnDisable()
     {
+        FreeRoamActive = false;
         TutorialDirector.Completed -= OnTutorialCompleted;
         ConeKnock.Knocked -= OnConeKnocked;
         ExamActive = false;
@@ -320,7 +353,8 @@ public class Km2RouteDirector : MonoBehaviour
     void Start()
     {
         // 上一局（或挑战模式按钮）指定的难度，进场时生效
-        difficulty = PendingDifficulty;
+        // 训练场永远按真实规则判（80 分达标才有意义）；考场才看菜单选的难度
+        difficulty = trainingMode ? Km2Difficulty.Challenge : PendingDifficulty;
         PendingDifficulty = Km2Difficulty.Normal;
         ApplyDifficultyPreset();
 
@@ -412,6 +446,28 @@ public class Km2RouteDirector : MonoBehaviour
         // 练习场：教学完成后先在本场景跑一圈练习，跑完再进正式考场
         if (practiceMode)
         {
+            // 教完先问一句：去专项训练，还是留在地图自己练
+            if (choiceAfterTutorial)
+            {
+                ResolveCar();
+                RestoreDriving();
+                _choice = true;
+                _choiceSel = 0;
+                _freeRoam = false;
+                FreeRoamActive = true;
+                return;
+            }
+
+            // 教完先放玩家自己开一圈：不进关卡，按确认键才开始三科练习
+            if (freeRoamAfterTutorial)
+            {
+                ResolveCar();
+                RestoreDriving();
+                _freeRoam = true;
+                FreeRoamActive = true;
+                _freeRoamAt = Time.time;
+                return;
+            }
             if (!teleportOnTutorialComplete || examStart == null) { LoadExamScene(-1); return; }
             BeginExam();
             return;
@@ -447,6 +503,8 @@ public class Km2RouteDirector : MonoBehaviour
         if (examStart != null)
             car.ResetToPose(examStart.position, examStart.rotation);
 
+        _freeRoam = false;
+        FreeRoamActive = false;
         _stage = 0;
         _point = 0;
         _holdTimer = 0f;
@@ -556,12 +614,38 @@ public class Km2RouteDirector : MonoBehaviour
             return;
         }
 
-        // 成绩单阶段：不合格时可以按 Enter 重考
+        // 成绩单阶段：训练场 Enter = 再来一次、Esc = 记入成绩走人；考场不合格时 Enter = 重考
         if (_ended)
         {
+            if (trainingMode)
+            {
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) RestartExam();
+                else if (Input.GetKeyDown(KeyCode.Escape)) SaveTrainingAndLeave();
+                return;
+            }
             if (_score.Failed &&
                 (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 RestartExam();
+            return;
+        }
+
+        if (_choice)
+        {
+            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) _choiceSel = 0;
+            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) _choiceSel = 1;
+            if (Input.GetKeyDown(KeyCode.Escape)) { SceneManager.LoadScene("Menu"); return; }
+            if (ConfirmPressed()) ChooseAfterTutorial(_choiceSel);
+            return;
+        }
+
+        if (_freeRoam)
+        {
+            ResolveCar();
+            if (car != null && Time.time - _freeRoamAt > 0.8f && ConfirmPressed())
+            {
+                _freeRoam = false;
+                BeginExam();
+            }
             return;
         }
 
@@ -941,6 +1025,23 @@ public class Km2RouteDirector : MonoBehaviour
         // 跑完最后一格时，_stage 已经越界；直接结算（DebugFinish）时补记当前科目
         if (!_score.Failed && stages != null && _stage < stages.Length) MarkItemFinished();
 
+        // 专项训练：单科结束就出「再次训练 / 记入成绩」面板
+        if (trainingMode)
+        {
+            _finished = true;
+            _active = false;
+            _ended = true;
+            _elapsedSeconds = Mathf.Max(0f, Time.time - _examStartTime);
+            if (_stopMarkers != null)
+                for (int i = 0; i < _stopMarkers.Length; i++)
+                    if (_stopMarkers[i] != null) _stopMarkers[i].SetForStage(-1);
+            if (freezeCarWhenFinished) FreezeCar();
+            if (_score.Failed) ShowToast("训练终止：" + _score.FailReason, true);
+            else ShowToast("训练完成：" + _score.Score + " 分");
+            AudioDirector.Say(VoiceLines.Km2Done);
+            return;
+        }
+
         // 练习场跑完一圈：不结算，提示一下再进正式考场
         if (practiceMode && !string.IsNullOrEmpty(examSceneName))
         {
@@ -957,6 +1058,9 @@ public class Km2RouteDirector : MonoBehaviour
         _active = false;
         _ended = true;
         _elapsedSeconds = Mathf.Max(0f, Time.time - _examStartTime);
+
+        // 存本地档案：通过才记分，普通模式通过顺带解锁挑战
+        Km2Records.SubmitScore(_score.Score, IsChallenge, _score.Passed);
         if (_stopMarkers != null)
         {
             for (int i = 0; i < _stopMarkers.Length; i++)
@@ -1084,6 +1188,14 @@ public class Km2RouteDirector : MonoBehaviour
 
     void OnGUI()
     {
+        // 按窗口高度整体缩放 HUD：1280×720 以下不再挤成一团
+        _hs = Mathf.Clamp(Screen.height / 900f, 0.62f, 1.35f);
+        _vw = Screen.width / _hs;
+        _vh = Screen.height / _hs;
+        GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(_hs, _hs, 1f));
+
+        if (_choice) { DrawChoicePanel(); return; }
+        if (_freeRoam) { DrawFreeRoamBanner(); return; }
         if (!_active && !_finished) return;
         EnsureStyles();
 
@@ -1096,21 +1208,27 @@ public class Km2RouteDirector : MonoBehaviour
         if (_finished)
         {
             var s = new GUIStyle(_big) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(0f, Screen.height * 0.3f, Screen.width, 60f), "科目二路线完成", s);
+            GUI.Label(new Rect(0f, _vh * 0.3f, _vw, 60f), "科目二路线完成", s);
             return;
         }
 
         var stage = stages[Mathf.Min(_stage, stages.Length - 1)];
 
         // 顶部任务卡：和第一关同一位置、同一尺寸（第一关此时已经不画了）
-        float cardW = Mathf.Min(620f, Screen.width - 48f);
+        float cardW = Mathf.Min(620f, _vw - 48f);
         float cardH = 152f;
         Rect card = new Rect(24f, 24f, cardW, cardH);
         DrawPanel(card, new Color(0.04f, 0.05f, 0.07f, 0.80f));
 
-        string header = string.Format("{0} · {1}/{2}   {3}   {4}",
-            practiceMode ? "练习" : (IsChallenge ? "挑战" : "科目二"),
-            stage.number, stages.Length, stage.number, stage.title);
+        string mode = string.IsNullOrEmpty(modeLabel)
+            ? (practiceMode ? "练习" : (IsChallenge ? "挑战" : "科目二"))
+            : modeLabel;
+        // 只有一个科目的场景（专项训练）不重复念编号
+        // 进度用「第几项 / 共几项」；科目号只在和进度不一致时才显示（练习场剔掉前两科后会不一样）
+        string stageNo = stage.number == _stage + 1 ? "" : ("科目 " + stage.number + "   ");
+        string header = stages.Length == 1
+            ? string.Format("{0} · {1}", mode, stage.title)
+            : string.Format("{0} · {1}/{2}   {3}{4}", mode, _stage + 1, stages.Length, stageNo, stage.title);
         if (stage.points != null && stage.points.Length > 0)
             header += string.Format("   {0}/{1}", Mathf.Min(_point + 1, stage.points.Length), stage.points.Length);
 
@@ -1125,7 +1243,7 @@ public class Km2RouteDirector : MonoBehaviour
             {
                 Vector3 p = car.transform.position;
                 float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.position.x, target.position.z));
-                Rect dist = new Rect(Screen.width * 0.5f - 120f, 24f, 240f, 52f);
+                Rect dist = new Rect(_vw * 0.5f - 120f, 24f, 240f, 52f);
                 DrawPanel(dist, new Color(0.04f, 0.05f, 0.07f, 0.62f));
 
                 string distText;
@@ -1232,7 +1350,7 @@ public class Km2RouteDirector : MonoBehaviour
         // 科目二接管后第一关的 HUD 让位了，这段仪表盘得在这里补上，否则档位显示会消失。
         if (car != null)
         {
-            Rect dash = new Rect(Screen.width - 250f, 24f, 226f, 148f);
+            Rect dash = new Rect(_vw - 250f, 24f, 226f, 148f);
             DrawPanel(dash, new Color(0.04f, 0.05f, 0.07f, 0.75f));
 
             var speedStyle = new GUIStyle(_title);
@@ -1256,29 +1374,242 @@ public class Km2RouteDirector : MonoBehaviour
             GUI.Label(new Rect(dash.x + 16f, dash.y + 102f, 210f, 24f), scoreLine, _small);
         }
 
+        DrawKeyLegend();
+
         if (Time.time < _toastUntil && !string.IsNullOrEmpty(_toast))
         {
             var s = new GUIStyle(_body) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
             if (_toastBad) s.normal.textColor = new Color(1f, 0.45f, 0.4f);
-            GUI.Label(new Rect(0f, Screen.height * 0.72f, Screen.width, 40f), _toast, s);
+            GUI.Label(new Rect(0f, _vh * 0.72f, _vw, 40f), _toast, s);
         }
+    }
+
+    /// <summary>
+    /// <summary>自由练习阶段：回车 / 空格 / 手柄绿键 确认开始科目练习。</summary>
+    bool ConfirmPressed()
+    {
+        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) return true;
+        if (Input.GetKeyDown(KeyCode.Space)) return true;
+        CarInput ci = car != null ? car.GetComponent<CarInput>() : null;
+        if (ci == null) return false;
+        int idx = ci.GetButtonIndex(CarAction.Drive);
+        if (idx < 0) return false;
+        return Input.GetKeyDown((KeyCode)((int)KeyCode.JoystickButton0 + idx));
+    }
+
+    /// <summary>教学刚结束时的自由练习面板：告诉玩家可以随便开，以及怎么继续。</summary>
+    void DrawFreeRoamBanner()
+    {
+        EnsureStyles();
+        float w = Mathf.Min(_vw - 60f, 860f);
+        float h = 108f;
+        Rect box = new Rect((_vw - w) * 0.5f, _vh * 0.56f, w, h);
+        DrawPanel(box, new Color(0.05f, 0.06f, 0.08f, 0.88f));
+        DrawPanel(new Rect(box.x, box.y, 5f, h), new Color(0.91f, 0.70f, 0.24f, 1f));
+        GUIStyle head = new GUIStyle(_body);
+        head.fontSize = 23;
+        head.fontStyle = FontStyle.Bold;
+        head.normal.textColor = new Color(0.91f, 0.70f, 0.24f, 1f);
+        GUI.Label(new Rect(box.x + 22f, box.y + 12f, w - 44f, 30f),
+                  "教学结束 · 现在可以随便开", head);
+        GUIStyle small = new GUIStyle(_small);
+        small.fontSize = 15;
+        GUI.Label(new Rect(box.x + 22f, box.y + 46f, w - 44f, 24f),
+                  "先在考场里把油门、方向盘、视角切换都摸熟，不着急开始。", small);
+        GUI.Label(new Rect(box.x + 22f, box.y + 74f, w - 44f, 24f), freeRoamHint, small);
+        DrawKeyLegend();
+    }
+
+    /// 左下角常驻键位条：菜单里那条说明玩家一进场景就看不见了，这里按当前预设实时读。
+    /// </summary>
+    void DrawKeyLegend()
+    {
+        var ci = car != null ? car.GetComponent<CarInput>() : null;
+
+        string Joy(string color, CarAction a)
+        {
+            if (ci == null) return color + "键未检测";
+            int idx = ci.GetButtonIndex(a);
+            return idx < 0 ? color + "键未绑" : color + "键" + idx;
+        }
+
+        string line1 = Joy("绿", CarAction.Drive) + " 前进挡    "
+                     + Joy("红", CarAction.Reverse) + " 倒挡    "
+                     + Joy("黄", CarAction.Handbrake) + " 手刹    "
+                     + Joy("蓝", CarAction.Camera) + " 视角";
+        string line2 = "摇杆 推=油门 拉=刹车，左右=方向   ·   键盘 1 前进 / R 倒挡 / 空格 手刹 / Q 视角";
+
+        float w = Mathf.Min(_vw - 36f, 940f);
+        Rect box = new Rect(18f, _vh - 64f, w, 50f);
+        DrawPanel(box, new Color(0.04f, 0.05f, 0.07f, 0.55f));
+
+        var l1 = new GUIStyle(_small) { fontSize = 17 };
+        l1.normal.textColor = new Color(0.88f, 0.90f, 0.93f, 0.95f);
+        var l2 = new GUIStyle(_small) { fontSize = 14 };
+        l2.normal.textColor = new Color(0.68f, 0.72f, 0.77f, 0.9f);
+
+        GUI.Label(new Rect(box.x + 14f, box.y + 4f, box.width - 20f, 24f), line1, l1);
+        GUI.Label(new Rect(box.x + 14f, box.y + 25f, box.width - 20f, 22f), line2, l2);
     }
 
     /// <summary>
     /// 成绩单：跑完一圈或被判不合格后常驻显示。
     /// 车已冻结，本关没有重来入口。
     /// </summary>
+    /// <summary>教学完成后的二选一：0 = 回主菜单做专项训练，1 = 留在地图自由练。</summary>
+    public void ChooseAfterTutorial(int index)
+    {
+        _choice = false;
+        if (index == 0) { SceneManager.LoadScene("Menu"); return; }
+        _freeRoam = true;
+        _freeRoamAt = Time.time;
+        FreeRoamActive = true;
+        ShowToast("自由练习中 · Esc 回菜单");
+    }
+
+    /// <summary>训练场：把本项成绩记进档案，然后回主菜单。</summary>
+    public void SaveTrainingAndLeave()
+    {
+        if (!string.IsNullOrEmpty(trainingSubject))
+            Km2Records.SubmitSubject(trainingSubject, _score.Score);
+        SceneManager.LoadScene("Menu");
+    }
+
+    /// <summary>一格可点的菜单条：选中时琥珀色高亮，返回是否被点。</summary>
+    bool DrawMenuRow(Rect r, string text, bool hot, int fontSize)
+    {
+        DrawPanel(r, hot ? new Color(0.20f, 0.16f, 0.07f, 0.98f) : new Color(0.10f, 0.11f, 0.13f, 0.95f));
+        if (hot) DrawPanel(new Rect(r.x, r.y, 4f, r.height), new Color(0.91f, 0.70f, 0.24f, 1f));
+        var st = new GUIStyle(_small) { fontSize = fontSize, alignment = TextAnchor.MiddleLeft };
+        st.normal.textColor = hot ? new Color(1f, 0.92f, 0.72f) : new Color(0.86f, 0.89f, 0.93f);
+        GUI.Label(new Rect(r.x + 18f, r.y, r.width - 24f, r.height), text, st);
+        return GUI.Button(r, GUIContent.none, GUIStyle.none);
+    }
+
+    void DrawChoicePanel()
+    {
+        EnsureStyles();
+        DrawPanel(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.03f, 0.04f, 0.55f));
+
+        float w = Mathf.Min(680f, _vw - 60f);
+        float h = 300f;
+        Rect card = new Rect((_vw - w) * 0.5f, (_vh - h) * 0.5f, w, h);
+        DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
+        DrawPanel(new Rect(card.x, card.y, 5f, h), new Color(0.91f, 0.70f, 0.24f, 1f));
+
+        var title = new GUIStyle(_big) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
+        title.normal.textColor = new Color(0.91f, 0.70f, 0.24f, 1f);
+        GUI.Label(new Rect(card.x + 20f, card.y + 18f, card.width - 40f, 44f), "按键教学完成", title);
+
+        var sub = new GUIStyle(_small) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
+        sub.normal.textColor = new Color(0.78f, 0.82f, 0.88f);
+        GUI.Label(new Rect(card.x + 20f, card.y + 64f, card.width - 40f, 26f),
+                  "摇杆和四个按键都试过了，接下来想做什么？", sub);
+
+        float by = card.y + 112f;
+        _choiceA = new Rect(card.x + 40f, by, card.width - 80f, 52f);
+        _choiceB = new Rect(card.x + 40f, by + 66f, card.width - 80f, 52f);
+
+        if (DrawMenuRow(_choiceA, "① 返回主菜单 · 去做专项训练", _choiceSel == 0, 19)) ChooseAfterTutorial(0);
+        if (DrawMenuRow(_choiceB, "② 留在地图 · 自由练习", _choiceSel == 1, 19)) ChooseAfterTutorial(1);
+
+        var foot = new GUIStyle(_small) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
+        foot.normal.textColor = new Color(0.66f, 0.70f, 0.76f);
+        GUI.Label(new Rect(card.x + 20f, card.y + h - 60f, card.width - 40f, 22f),
+                  "↑↓ / 鼠标选择 · 回车 / 绿键确认 · Esc 直接回菜单", foot);
+        GUI.Label(new Rect(card.x + 20f, card.y + h - 34f, card.width - 40f, 22f),
+                  Km2Records.SubjectSummary(), foot);
+    }
+
+    /// <summary>训练场结算：完成 / 未达标 + 扣分明细 + 两个按钮。</summary>
+    void DrawTrainingResult()
+    {
+        EnsureStyles();
+        DrawPanel(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.03f, 0.04f, 0.72f));
+
+        string name = !string.IsNullOrEmpty(trainingTitle) ? trainingTitle
+                    : (stages != null && stages.Length > 0 ? stages[0].title : "专项训练");
+        bool ok = !_score.Failed && _score.Score >= Km2Records.SubjectPassScore;
+
+        int detail = _score.Records.Count > 4 ? 4 : _score.Records.Count;
+        float w = Mathf.Min(660f, _vw - 56f);
+        float h = 268f + detail * 24f;
+        Rect card = new Rect((_vw - w) * 0.5f, Mathf.Max(12f, (_vh - h) * 0.5f), w, h);
+        DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
+
+        var title = new GUIStyle(_big) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
+        title.normal.textColor = ok ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.55f, 0.45f);
+        GUI.Label(new Rect(card.x + 20f, card.y + 16f, card.width - 40f, 44f),
+                  name + (ok ? " · 专项训练完成" : " · 专项训练未达标"), title);
+
+        var score = new GUIStyle(_body) { fontSize = 24, alignment = TextAnchor.MiddleCenter };
+        score.normal.textColor = ok ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.55f, 0.45f);
+        GUI.Label(new Rect(card.x + 20f, card.y + 62f, card.width - 40f, 34f),
+                  "成绩 " + _score.Score + " 分 · 达标线 " + Km2Records.SubjectPassScore + " 分"
+                  + "    ·    最好 " + Km2Records.SubjectBest(trainingSubject) + " 分", score);
+
+        var row = new GUIStyle(_small) { fontSize = 16 };
+        float y = card.y + 108f;
+
+        if (_score.Failed)
+        {
+            var fail = new GUIStyle(row) { alignment = TextAnchor.MiddleCenter };
+            fail.normal.textColor = new Color(1f, 0.55f, 0.45f);
+            GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 24f), "不合格：" + _score.FailReason, fail);
+            y += 28f;
+        }
+
+        if (detail > 0)
+        {
+            var head = new GUIStyle(_small) { fontSize = 15 };
+            head.normal.textColor = new Color(1f, 0.93f, 0.82f);
+            GUI.Label(new Rect(card.x + 40f, y, 300f, 22f), "扣分明细", head);
+            y += 24f;
+            for (int i = 0; i < detail; i++)
+            {
+                var rec = _score.Records[i];
+                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
+                          string.Format("{0}   -{1}", rec.reason, rec.points), row);
+                y += 24f;
+            }
+            if (_score.Records.Count > detail)
+            {
+                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
+                          "…… 另有 " + (_score.Records.Count - detail) + " 条", row);
+                y += 24f;
+            }
+        }
+        else
+        {
+            GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f), "本项没有扣分。", row);
+        }
+
+        var end = new GUIStyle(_small) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
+        end.normal.textColor = new Color(0.72f, 0.76f, 0.82f);
+        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 100f, card.width - 40f, 22f),
+                  "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
+
+        float by = card.y + card.height - 64f;
+        Rect btnA = new Rect(card.x + card.width * 0.5f - 240f, by, 228f, 44f);
+        Rect btnB = new Rect(card.x + card.width * 0.5f + 12f, by, 228f, 44f);
+
+        if (DrawMenuRow(btnA, "再次训练（Enter）", true, 17)) RestartExam();
+        if (DrawMenuRow(btnB, "记入成绩（Esc）", false, 17)) SaveTrainingAndLeave();
+    }
+
     void DrawFinishScreen()
     {
-        DrawPanel(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.02f, 0.03f, 0.04f, 0.70f));
+        if (trainingMode) { DrawTrainingResult(); return; }
+
+        DrawPanel(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.03f, 0.04f, 0.70f));
 
         var items = _score.Items;
         int rows = items != null ? items.Count : 0;
         int detail = _score.Records.Count > 4 ? 4 : _score.Records.Count;
 
-        float w = Mathf.Min(700f, Screen.width - 56f);
+        float w = Mathf.Min(700f, _vw - 56f);
         float h = 250f + rows * 28f + detail * 24f + 52f;
-        Rect card = new Rect((Screen.width - w) * 0.5f, Mathf.Max(12f, (Screen.height - h) * 0.5f), w, h);
+        Rect card = new Rect((_vw - w) * 0.5f, Mathf.Max(12f, (_vh - h) * 0.5f), w, h);
         DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
 
         bool passed = _score.Passed;
@@ -1291,7 +1622,8 @@ public class Km2RouteDirector : MonoBehaviour
         var scoreStyle = new GUIStyle(_body) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
         scoreStyle.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
         GUI.Label(new Rect(card.x + 20f, card.y + 62f, card.width - 40f, 38f),
-            "成绩 " + _score.Score + " 分 · " + (IsChallenge ? "挑战模式" : "普通模式"), scoreStyle);
+            "成绩 " + _score.Score + " 分 · " + (IsChallenge ? "挑战模式" : "普通模式")
+            + (Km2Records.Best(IsChallenge) > 0 ? "    ·    历史最高 " + Km2Records.Best(IsChallenge) + " 分" : ""), scoreStyle);
 
         var row = new GUIStyle(_small) { fontSize = 17 };
         float y = card.y + 112f;
@@ -1353,23 +1685,38 @@ public class Km2RouteDirector : MonoBehaviour
         GUI.Label(new Rect(card.x + 20f, card.y + card.height - 104f, card.width - 40f, 24f),
             "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
 
-        var btn = new GUIStyle(GUI.skin.button) { fontSize = 20 };
-        Rect btnRect = new Rect(card.x + card.width * 0.5f - 120f, card.y + card.height - 70f, 240f, 42f);
+        var btn = new GUIStyle(GUI.skin.button) { fontSize = 19 };
+        float by = card.y + card.height - 70f;
+        Rect btnA = new Rect(card.x + card.width * 0.5f - 252f, by, 240f, 42f);
+        Rect btnB = new Rect(card.x + card.width * 0.5f + 12f, by, 240f, 42f);
 
         if (_score.Failed)
         {
-            if (GUI.Button(btnRect, "重新开始（Enter）", btn))
+            if (GUI.Button(btnA, "重新开始（Enter）", btn))
                 RestartExam();
         }
         else if (!IsChallenge)
         {
             // 普通模式通关 → 解锁挑战模式（真实科目二规则）
-            if (GUI.Button(btnRect, "挑战模式（严格规则）", btn))
+            if (GUI.Button(btnA, "挑战模式（严格规则）", btn))
                 StartChallenge();
         }
         else
         {
-            GUI.Label(btnRect, "挑战模式完成", end);
+            GUI.Label(btnA, "挑战模式完成", end);
+        }
+
+        if (GUI.Button(btnB, "返回菜单（Esc）", btn))
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("Menu");
+        }
+
+        // 回车 / 绿键 = 左边那个按钮的默认动作
+        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+        {
+            if (_score.Failed) RestartExam();
+            else if (!IsChallenge) StartChallenge();
         }
     }
 

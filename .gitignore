@@ -107,3 +107,17 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# ---- 本工程的构建产物与临时文件（2026-12 补）----
+# 截图：每次调试都会新增，几百张 PNG，不该进版本库
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+# PPT 构建中间产物与内嵌视频（视频 22 MB，PPT 里已内嵌，不需要再存一份）
+/ppt_build/media/
+/ppt_build/render/
+/ppt_build/deck.pptx
+# 临时脚本与抓帧
+/.scratch/
+# 根目录那些反复另存的 PPT 副本
+/科目二PPT_补充版*.pptx
+/科目二PPT_补充版*.pptx.meta

@@ -14429,6 +14429,7 @@ MonoBehaviour:
   teleportOnTutorialComplete: 0
   examSceneName: 
   autoBegin: 1
+  modeLabel: 
   difficulty: 0
   practiceMode: 0
   stages:
@@ -15389,7 +15390,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2918c857888edbc42a33193f7f46b5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  wheelbase: 2.6
+  wheelbase: 2.08
   maxSteerDeg: 35
   steerResponse: 0.12
   maxForwardSpeed: 5.5
@@ -15401,9 +15402,9 @@ MonoBehaviour:
   obstacleMask:
     serializedVersion: 2
     m_Bits: 256
-  bodyHalfWidth: 0.82
+  bodyHalfWidth: 0.656
   bodyHeight: 1.55
-  bodyHalfLength: 2.2
+  bodyHalfLength: 1.7600001
   rampMask:
     serializedVersion: 2
     m_Bits: 512
@@ -15456,7 +15457,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1.7, y: 1.5, z: 4.4}
-  m_Center: {x: 0, y: 0.75, z: 0.15}
+  m_Center: {x: 0, y: 0.6, z: 0.120000005}
 --- !u!54 &1325300590
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -15523,7 +15524,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
   m_LocalPosition: {x: -44, y: 0, z: -20}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1441010163}
@@ -25473,6 +25474,7 @@ GameObject:
   - component: {fileID: 2062509994}
   - component: {fileID: 2062509993}
   - component: {fileID: 2062509992}
+  - component: {fileID: 2062509995}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -25573,6 +25575,20 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &2062509995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2062509990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 993eb0d563159d24995f0603d8e3bb31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  menuScene: Menu
+  holdToOpen: 1.2
 --- !u!1001 &2064788616
 PrefabInstance:
   m_ObjectHideFlags: 0

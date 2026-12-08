@@ -4299,7 +4299,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &168573041
 Transform:
   m_ObjectHideFlags: 0
@@ -5712,6 +5712,7 @@ GameObject:
   - component: {fileID: 236207661}
   - component: {fileID: 236207660}
   - component: {fileID: 236207659}
+  - component: {fileID: 236207662}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -5812,6 +5813,20 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &236207662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 236207657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 993eb0d563159d24995f0603d8e3bb31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  menuScene: Menu
+  holdToOpen: 1.2
 --- !u!1001 &240123350
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10441,200 +10456,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   car: {fileID: 1791813730}
-  examStart: {fileID: 1225668718}
-  teleportOnTutorialComplete: 1
+  examStart: {fileID: 0}
+  teleportOnTutorialComplete: 0
   examSceneName: Km2_Exam
   autoBegin: 0
+  modeLabel: 
   difficulty: 0
   practiceMode: 1
-  stages:
-  - number: 1
-    title: "\u5012\u8F66\u5165\u5E93"
-    points:
-    - {fileID: 80874460}
-    - {fileID: 1865483906}
-    - {fileID: 546023019}
-    - {fileID: 1199657487}
-    radius: 4
-    requireStopAtEnd: 0
-    instruction: "\u6CBF\u5F15\u8F66\u9053\u5F00\u5230\u8D77\u70B9\u524D\uFF0C\u6302
-      R \u6321\u628A\u8F66\u5012\u8FDB\u5DE6\u4FA7\u5E93\u4F4D\u3002\u5165\u4F4D\u540E\u8981\u540C\u65F6\u6EE1\u8DB3\uFF1A\u56DB\u4E2A\u89D2\u90FD\u5728\u5E93\u5185\u3001\u8F66\u8EAB\u6446\u6B63\u3001\u505C\u7A33\u3002\u518D\u6302\u524D\u8FDB\u6321\u5F00\u8D70\u3002"
-    bayPointIndex: 2
-    bayCenter: {fileID: 169284654}
-    baySize: {x: 2.6, y: 5.2}
-    bayYawDeg: 90
-    bayAlignToleranceDeg: 15
-    bayEdgeTolerance: 0.15
-    bayRequireReverse: 1
-    bayLineFatal: 1
-    timeLimitSeconds: 0
-    midStopSeconds: 4
-    midStopPenalty: 2
-    lane: {fileID: 0}
-    laneGraceSeconds: 0.5
-    requireStopAtPoint: 0
-    stopPointIndex: 1
-    stopLine: {fileID: 0}
-    rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.5
-    stopFrontBad: 0.8
-    stopFrontPenalty: 10
-    edgeOk: 0.5
-    edgeBad: 0.8
-    edgePenalty: 10
-    startTimeoutSeconds: 45
-    rollbackFatal: 0.5
-    rollbackPenalty: 10
-    stallPenalty: 5
-  - number: 2
-    title: "\u4FA7\u65B9\u505C\u8F66"
-    points:
-    - {fileID: 583608373}
-    - {fileID: 162338297}
-    - {fileID: 454705177}
-    - {fileID: 641153416}
-    radius: 4.5
-    requireStopAtEnd: 0
-    instruction: "\u6CBF\u8F66\u9053\u5F00\u8FC7\u8F66\u4F4D\uFF0C\u6302 R \u6321\u5012\u8F66\u5165\u4F4D\u3002\u5165\u4F4D\u540E\u8981\u540C\u65F6\u6EE1\u8DB3\uFF1A\u56DB\u4E2A\u89D2\u90FD\u5728\u5E93\u5185\u3001\u8F66\u8EAB\u6446\u6B63\u3001\u505C\u7A33\u3002\u518D\u5F00\u51FA\u6765\u3002"
-    bayPointIndex: 2
-    bayCenter: {fileID: 704280975}
-    baySize: {x: 2.62, y: 6.52}
-    bayYawDeg: 0
-    bayAlignToleranceDeg: 15
-    bayEdgeTolerance: 0.15
-    bayRequireReverse: 1
-    bayLineFatal: 1
-    timeLimitSeconds: 0
-    midStopSeconds: 4
-    midStopPenalty: 2
-    lane: {fileID: 0}
-    laneGraceSeconds: 0.5
-    requireStopAtPoint: 0
-    stopPointIndex: 1
-    stopLine: {fileID: 0}
-    rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.5
-    stopFrontBad: 0.8
-    stopFrontPenalty: 10
-    edgeOk: 0.5
-    edgeBad: 0.8
-    edgePenalty: 10
-    startTimeoutSeconds: 45
-    rollbackFatal: 0.5
-    rollbackPenalty: 10
-    stallPenalty: 5
-  - number: 3
-    title: "\u5761\u9053\u5B9A\u70B9\u505C\u8F66\u548C\u8D77\u6B65"
-    points:
-    - {fileID: 1731220401}
-    - {fileID: 844309387}
-    - {fileID: 1631482737}
-    radius: 3.5
-    requireStopAtEnd: 0
-    instruction: "\u4E0A\u5761\uFF0C\u5728\u9EC4\u8272\u505C\u8F66\u7EBF\u524D\u505C\u7A33\uFF1A\u524D\u4FDD\u9669\u6760\u5C3D\u91CF\u8D34\u8FD1\u505C\u8F66\u7EBF\uFF0C\n\u8F66\u8EAB\u53F3\u4FA7\u9760\u8FB9\u7EBF\u3002\u505C\u7A33\u540E\u6309\u63D0\u793A\u65F6\u95F4\u8D77\u6B65\u4E0B\u5761\u3002"
-    bayPointIndex: -1
-    bayCenter: {fileID: 0}
-    baySize: {x: 2.62, y: 6.52}
-    bayYawDeg: 0
-    bayAlignToleranceDeg: 15
-    bayEdgeTolerance: 0.15
-    bayRequireReverse: 1
-    bayLineFatal: 1
-    timeLimitSeconds: 0
-    midStopSeconds: 4
-    midStopPenalty: 2
-    lane: {fileID: 0}
-    laneGraceSeconds: 0.5
-    requireStopAtPoint: 0
-    stopPointIndex: 1
-    stopLine: {fileID: 0}
-    rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.5
-    stopFrontBad: 0.8
-    stopFrontPenalty: 10
-    edgeOk: 0.5
-    edgeBad: 0.8
-    edgePenalty: 10
-    startTimeoutSeconds: 45
-    rollbackFatal: 0.5
-    rollbackPenalty: 10
-    stallPenalty: 5
-  - number: 4
-    title: "\u76F4\u89D2\u8F6C\u5F2F"
-    points:
-    - {fileID: 266236168}
-    - {fileID: 1261686945}
-    - {fileID: 191564464}
-    - {fileID: 1579554066}
-    radius: 9
-    requireStopAtEnd: 0
-    instruction: "\u4E3B\u8DEF\u5357\u4E0B\uFF0C\u5DE6\u8F6C\u8FDB\u5357\u8DEF\uFF0C\u4E1C\u5357\u89D2\u518D\u5DE6\u8F6C\u8FDB\u4E1C\u8DEF\u3002\u522B\u538B\u7EBF\u3002"
-    bayPointIndex: -1
-    bayCenter: {fileID: 0}
-    baySize: {x: 2.62, y: 6.52}
-    bayYawDeg: 0
-    bayAlignToleranceDeg: 15
-    bayEdgeTolerance: 0.15
-    bayRequireReverse: 1
-    bayLineFatal: 1
-    timeLimitSeconds: 0
-    midStopSeconds: 4
-    midStopPenalty: 2
-    lane: {fileID: 0}
-    laneGraceSeconds: 0.5
-    requireStopAtPoint: 0
-    stopPointIndex: 1
-    stopLine: {fileID: 0}
-    rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.5
-    stopFrontBad: 0.8
-    stopFrontPenalty: 10
-    edgeOk: 0.5
-    edgeBad: 0.8
-    edgePenalty: 10
-    startTimeoutSeconds: 45
-    rollbackFatal: 0.5
-    rollbackPenalty: 10
-    stallPenalty: 5
-  - number: 5
-    title: "\u66F2\u7EBF\u884C\u9A76"
-    points:
-    - {fileID: 1478721857}
-    - {fileID: 1850067874}
-    - {fileID: 150715511}
-    - {fileID: 144819290}
-    - {fileID: 1575839679}
-    radius: 9
-    requireStopAtEnd: 0
-    instruction: "\u4E1C\u8DEF\u5317\u4E0A\uFF0C\u5DE6\u8F6C\u8FDB\u5317\u8DEF\uFF0C\u7A7F\u8FC7\u897F\u4FA7\u8FDE\u7EED
-      S \u5F2F\u5230\u7EC8\u70B9\u3002"
-    bayPointIndex: -1
-    bayCenter: {fileID: 0}
-    baySize: {x: 2.62, y: 6.52}
-    bayYawDeg: 0
-    bayAlignToleranceDeg: 15
-    bayEdgeTolerance: 0.15
-    bayRequireReverse: 1
-    bayLineFatal: 1
-    timeLimitSeconds: 0
-    midStopSeconds: 4
-    midStopPenalty: 2
-    lane: {fileID: 0}
-    laneGraceSeconds: 0.5
-    requireStopAtPoint: 0
-    stopPointIndex: 1
-    stopLine: {fileID: 0}
-    rightEdgeLine: {fileID: 0}
-    stopFrontOk: 0.5
-    stopFrontBad: 0.8
-    stopFrontPenalty: 10
-    edgeOk: 0.5
-    edgeBad: 0.8
-    edgePenalty: 10
-    startTimeoutSeconds: 45
-    rollbackFatal: 0.5
-    rollbackPenalty: 10
-    stallPenalty: 5
+  freeRoamAfterTutorial: 0
+  choiceAfterTutorial: 1
+  trainingMode: 0
+  trainingSubject: 
+  trainingTitle: 
+  freeRoamHint: "\u6309 \u56DE\u8F66 / \u7EFF\u952E \u5F00\u59CB\u4E09\u9879\u7EC3\u4E60\uFF08\u5761\u9053
+    \xB7 \u76F4\u89D2 \xB7 \u66F2\u7EBF\uFF09    Esc \u6682\u505C \xB7 \u56DE\u83DC\u5355\u53BB\u300C\u4E13\u9879\u8BAD\u7EC3\u300D"
+  stages: []
   stopSpeed: 0.5
   stopHoldSeconds: 0.4
   arriveHoldSeconds: 0.15
@@ -26369,7 +26205,7 @@ Transform:
   m_GameObject: {fileID: 1225668717}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: 0, y: 1.91, z: -12}
+  m_LocalPosition: {x: 0.3, y: 1.9, z: -60}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -28735,7 +28571,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1363611851
 Transform:
   m_ObjectHideFlags: 0
@@ -38900,7 +38736,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2918c857888edbc42a33193f7f46b5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  wheelbase: 2.6
+  wheelbase: 2.08
   maxSteerDeg: 35
   steerResponse: 0.12
   maxForwardSpeed: 5.5
@@ -38912,9 +38748,9 @@ MonoBehaviour:
   obstacleMask:
     serializedVersion: 2
     m_Bits: 256
-  bodyHalfWidth: 0.82
+  bodyHalfWidth: 0.656
   bodyHeight: 1.55
-  bodyHalfLength: 2.2
+  bodyHalfLength: 1.7600001
   rampMask:
     serializedVersion: 2
     m_Bits: 512
@@ -38946,7 +38782,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1.7, y: 1.5, z: 4.4}
-  m_Center: {x: 0, y: 0.75, z: 0.15}
+  m_Center: {x: 0, y: 0.6, z: 0.120000005}
 --- !u!54 &1791813732
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -39013,7 +38849,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -112, y: 1.83, z: -85}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1822717429}
@@ -40131,7 +39967,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1880602588
 Transform:
   m_ObjectHideFlags: 0

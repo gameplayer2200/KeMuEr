@@ -810,7 +810,7 @@ public static class Km2ExamGroundBuilder
         FitVehicle(visual.transform, Vector3.zero, 0f, 4.5f);
 
         var carInput = root.AddComponent<CarInput>();
-        carInput.profile = ControlProfileKind.Auto;
+        carInput.profile = ControlProfileKind.External4Pad;   // 钉死四键板，避免 Auto 误判
         carInput.steerAxisCandidates = new[] { "Stick X", "Stick X2" };
         carInput.throttleAxisCandidates = new[] { "Stick Y", "Stick Y2" };
 
@@ -830,6 +830,9 @@ public static class Km2ExamGroundBuilder
         var resetter = root.AddComponent<OffTrackResetter>();
         resetter.groundMask = 1 << GroundLayer;
         resetter.roadRootName = "Road";
+
+        // 原型车模偏大（2.05 × 4.5 m），统一缩到 0.8 倍
+        Km2CarScale.Apply(root);
 
         return root;
     }
