@@ -1,0 +1,80 @@
+== sections: 1 paras: 79 tables: 0
+[0] style=Normal size=19.0 bold=True :: 《科目二》汇报讲稿 —— 语音、结算与交付部分
+[1] style=Normal size=10.0 bold=False :: 对应 15 页最终版《科目二PPT_补充版(1).pptx》的第 10–15 页。
+[2] style=Normal size=10.0 bold=False :: 前半场（第 2–9 页：场景、入库判定、手柄适配、教学关重写、出界回退）是队友的部分，你从第 10 页接手。
+[3] style=Normal size=10.0 bold=True :: 主线时长约 7 分钟（含视频解说约 40 秒，不含完整播放 4 分钟视频）；末尾附 3 分钟精简版和 Q&A 准备。
+[4] style=Normal size=14.0 bold=True :: 开场交接（约 20 秒）
+[5] style=Normal size=10.0 bold=False :: （前一位讲完第 9 页，你接话）
+[6] style=Normal size=10.5 bold=True :: 好，前面讲的是这个考场是怎么搭出来、车怎么开得动。我接着讲后半段：这一局怎么真的从头跑到尾，跑完是什么样。
+[7] style=Normal size=10.5 bold=True :: 我这块做三件事——语音和音效、跑完一圈的结算，还有怎么保证这些东西不坏。
+[8] style=Normal size=14.0 bold=True :: 第 10 页 · 场景、操作与语音（约 100 秒）
+[9] style=Normal size=10.5 bold=True :: 这一页是三层结构，最左边场景、中间这辆车是队友做的；最右边这一列「语音」是我加的。
+[10] style=Normal size=10.5 bold=True :: 先看数字：20 条语音引导，10 种车辆音效。
+[11] style=Normal size=10.5 bold=True :: 语音覆盖整局：开场一条、教学每一步一条、五个科目各一条、撞锥桶、复位、最后结算各一条。这些不是现场念的，是离线合成出来的——微软的中文神经音色，我把语速压了 4%，听起来像教练在旁边说话，不像导航播报。
+[12] style=Normal size=10.5 bold=True :: 音效也不是素材库里下的，是用代码合成的十段：引擎、风噪、轮胎打滑、刹车、换挡、手刹、撞击、锥桶、倒车提示、喇叭。好处有两个：一是没有版权问题、体积也小；二是循环点我能自己掐，接缝听不出来。
+[13] style=Normal size=10.5 bold=True :: 这里有个我们踩过的决定，写在这张卡上：音频不往场景里挂组件，而是在运行期建一条总线。因为我们几个人共用一个场景文件，谁往场景里塞 AudioSource，谁就跟别人冲突。现在的做法是场景文件零改动，音频全部在代码里，资源从 Resources 里读。
+[14] style=Normal size=10.5 bold=False :: 还有个小细节：语音播放的时候，音效会自动压到 45%，再加上底部同步字幕——所以就算现场没声音，观众也能看懂在提示什么。
+[15] style=Normal size=14.0 bold=True :: 第 11 页 · 一局跑通的顺序（约 70 秒）
+[16] style=Normal size=10.5 bold=True :: 这一页是我最想讲的：一局到底是怎样跑完的。
+[17] style=Normal size=10.5 bold=False :: 四步：按键教学 → 五个科目 → 结算成绩单 → 再来一圈。
+[18] style=Normal size=10.5 bold=False :: 两个设计决定，下面这两张卡：
+[19] style=Normal size=10.5 bold=True :: 第一，教学和考试是连着的，不是两个关卡。教学关和考场本来就是同一张地图、同一辆车。教学一结束，车直接放到考试起点，接着就开考——不重载场景、不黑屏，也不用等语音播完才把控制权还给你。
+[20] style=Normal size=10.5 bold=True :: 第二，进度不靠按键推进。为什么？因为硬件就是一根摇杆加四个键：红倒挡、绿前进、黄手刹、蓝复位，四个功能已经把键位占满了，没有第五个键可以按「开始」。所以「到没到、停没停稳」全部交给位置和车速去判，玩家只管开车。这也顺带守住了我们最早定的一条硬约束：只能四个键。
+[21] style=Normal size=14.0 bold=True :: 第 12 页 · 结束不是黑屏（约 80 秒）
+[22] style=Normal size=10.5 bold=False :: 以前跑完最后一项，屏幕上只剩一行「路线完成」，然后就没有然后了——这一圈等于白跑。
+[23] style=Normal size=10.5 bold=True :: 现在跑完会冻结车辆，出一张成绩单：这一圈用时多少、碰倒几个锥桶、复位了几次。全屏压暗，只留这张卡，一行提示「按蓝键再来一圈」。
+[24] style=Normal size=10.5 bold=False :: 右边三条是三个取舍：
+[25] style=Normal size=10.5 bold=True :: 第一，数字不新开一套统计系统。锥桶来自本来就有的 ConeKnock.Knocked 事件，复位次数在复位那行代码里加一，用时就是开考和结束两个时间戳相减。不额外维护一份数据，就不会出现「两套数字对不上」。
+[26] style=Normal size=10.5 bold=True :: 第二，冻结没有加开关。车本身有个「有没有输入源」的状态，Update 第一行就是「没有输入源就直接 return」。所以把输入源摘掉就等于踩死刹车：车纹丝不动，但镜头、按键、结算页和语音全都还在工作。比 Time.timeScale = 0 干净得多。
+[27] style=Normal size=10.5 bold=True :: 第三，同一个键两个语义。结算之后，蓝键不再是「回到本项起点」，而是「整圈重来」——解冻、清计时、清计数、回到第一项。没有新增键位，也不用让玩家去翻菜单。
+[28] style=Normal size=14.0 bold=True :: 第 13 页 · 两套 Play 模式自检（约 70 秒）
+[29] style=Normal size=10.5 bold=False :: 这一页不上台面，但花的时间最多。
+[30] style=Normal size=10.5 bold=True :: 一句话：编译通过，不等于跑得起来。资源没打进包、组件没挂上、运行期抛异常，这些编译都不会拦。
+[31] style=Normal size=10.5 bold=False :: 所以我写了两套自检，都在 batchmode 下真进 Play 跑一遍，出错就返回非零退出码：
+[32] style=List Bullet size=10.5 bold=True :: 音频自检：30 个音频资源逐个加载，查是不是静音、时长够不够；进 Play 再确认总线建起来了、语音真的在播、车音效挂上了。
+[33] style=List Bullet size=10.5 bold=True :: 流程自检：开考 → 复位 → 强制结算 → 再来一圈，四步逐项断言——车能不能开、冻结有没有生效、重来之后是不是回到第一项。
+[34] style=Normal size=10.5 bold=True :: 这里有个坑值得讲：进 Play 会触发一次域重载，我监视脚本里的静态字段当场全被清空，挂在 update 上的回调也断了，自检就卡死在一句日志上，怎么等都不结束。解法是把状态放进 SessionState、用 InitializeOnLoadMethod 重新挂回去，再加一条「3 秒帧号不动就判挂起」的看门狗。
+[35] style=Normal size=10.5 bold=False :: 现在这两套加上编译检查，是提交前的门禁。所以最后一页那句「编译零错误零警告、音频 30 个全通过」是跑出来的，不是我说的。
+[36] style=Normal size=14.0 bold=True :: 第 14 页 · 演示视频（约 40 秒解说）
+[37] style=Normal size=10.0 bold=False :: （点开视频；建议只放开头 10 秒 + 结算最后 40 秒，中间用这几句话带过）
+[38] style=Normal size=10.5 bold=False :: 这段是真实录屏，4 分钟，从教学开始，五个科目全部走一遍，最后停在成绩单上。
+[39] style=Normal size=10.5 bold=False :: 顺便说一个台下看不到的工作：原始录屏是 1.36 GB、2560×1352、60 帧，直接塞 PPT 会卡；我压到 1080p、30 帧，22 MB，PPT 里点开就能播，不依赖任何外部文件——交出去就是一个文件，别人拿到也不会出现「视频找不到」。
+[40] style=Normal size=10.5 bold=False :: 前面是教学：每个键都得真按出来才放行——不挂挡不松手刹，油门给到底车也不动。
+[41] style=Normal size=10.5 bold=False :: 中间五项就是刚才说的顺序：倒库、侧方、坡道、直角、曲线，每项到点停稳才推进。
+[42] style=Normal size=10.5 bold=True :: 最后这几十秒是我重点想让大家看的：跑完不是黑屏，是一张成绩单，然后按蓝键可以直接再来一圈。
+[43] style=Normal size=14.0 bold=True :: 第 15 页 · 汇报到这里（约 40 秒）
+[44] style=Normal size=10.5 bold=False :: 三列：做完了、验过了、还没定。
+[45] style=Normal size=10.5 bold=True :: 做完了和验过了刚才都覆盖了。我想留一句在「还没定」这一列——坡道。我们复用的是园区里那座拱桥，坡度 12 到 15 度，真实考场只有 6.8 度，陡了一倍多；库宽 2.62 米要不要放宽、压线要不要判罚，也都还没拍板。
+[46] style=Normal size=10.5 bold=True :: 这些不是做不完，是得先决定「想不想让它更像真考场」——想更真，坡道就得重新标定甚至换地形；想更好玩，就保持现在这个难度。
+[47] style=Normal size=10.5 bold=False :: 我这部分讲完了，谢谢。后面是问答。
+[48] style=Normal size=19.0 bold=True :: 附一：3 分钟精简版（时间不够时用）
+[49] style=List Number size=10.5 bold=True :: （20 秒）我负责三件事：语音和音效、跑完一圈的结算、以及自检和交付。
+[50] style=List Number size=10.5 bold=True :: （40 秒）语音音效：20 条离线合成语音 + 10 段程序化合成音效，覆盖教学每一步、每个科目和结算；音频总线在运行期建，场景文件零改动，多人协作不冲突；语音时音效自动压低、配底部字幕。
+[51] style=List Number size=10.5 bold=True :: （40 秒）一局闭环：教学和考试连着跑，不重载；四键被功能占满，所以进度靠位置和车速自动判定。
+[52] style=List Number size=10.5 bold=True :: （40 秒）结算：跑完冻结车辆出成绩单（用时 / 锥桶 / 复位）；冻结是摘输入源、不是加开关；蓝键从「回本项起点」变「整圈重来」。
+[53] style=List Number size=10.5 bold=True :: （30 秒）自检：两套 Play 模式自检 + 编译门禁，每次提交前跑，失败返回非零。编译通过不等于跑得起来。
+[54] style=List Number size=10.5 bold=True :: （10 秒）待定：坡道 12–15 度偏陡，要不要为了真实性重标定，需要定。
+[55] style=Normal size=19.0 bold=True :: 附二：Q&A 准备
+[56] style=Normal size=10.5 bold=True :: Q：语音为什么不用实时 TTS？
+[57] style=Normal size=10.5 bold=False :: A：实时 TTS 要联网、每台机器音色不一样、还有延迟。离线合成一次，20 个文件打进包里，任何机器、任何网络都一样，也不花钱。
+[58] style=Normal size=10.5 bold=True :: Q：音效为什么自己合成，不用现成的库？
+[59] style=Normal size=10.5 bold=False :: A：主要是版权和体积，另一个是循环点——引擎和风噪要无缝循环，自己合成能精确控制接缝，比拉一段素材再剪更稳。
+[60] style=Normal size=10.5 bold=True :: Q：语音会不会盖住音效、听着吵？
+[61] style=Normal size=10.5 bold=False :: A：三层控制：播放语音时音效自动压到 45%；同一条语音不会重复排队，队列最多留 4 条；撞锥桶那条还有 2 秒冷却。
+[62] style=Normal size=10.5 bold=True :: Q：为什么不用 Time.timeScale = 0 冻结？
+[63] style=Normal size=10.5 bold=False :: A：那样 HUD、字幕、语音、按键全都跟着停，结算页就死了。摘输入源只让车停，其它系统照常跑。
+[64] style=Normal size=10.5 bold=True :: Q：结算的数字可信吗，会不会是假的？
+[65] style=Normal size=10.5 bold=False :: A：全部来自运行时真实事件——锥桶是 ConeKnock.Knocked，复位是在复位函数里加一，用时是开考到结束两个时间戳。复位次数也照实显示，跑得不好玩家自己看得见。
+[66] style=Normal size=10.5 bold=True :: Q：蓝键一个键两个功能，会不会误触？
+[67] style=Normal size=10.5 bold=False :: A：只有结算态才切成「整圈重来」；考试过程中蓝键仍然是「回到本项起点」，语义没变。而且结算页只有这一个可做的操作，不会误触。
+[68] style=Normal size=10.5 bold=True :: Q：自检为什么一定要进 Play，写单元测试不行吗？
+[69] style=Normal size=10.5 bold=False :: A：出问题的正是运行期的东西：资源加载、组件挂载、音频播放、时序。单测覆盖不到这些。所以我们选择在 batchmode 里真跑一遍，用状态断言 + 退出码来判。
+[70] style=Normal size=10.5 bold=True :: Q：坡道那么陡是 bug 吗？
+[71] style=Normal size=10.5 bold=False :: A：不是 bug，是复用拱桥的代价：12–15 度，真实考场 6.8 度。目前当作「难度更高的变体」，要更真就得换地形或重标定，这条挂在待定项上。
+[72] style=Normal size=19.0 bold=True :: 附三：上台提示
+[73] style=List Bullet size=10.5 bold=True :: 每页先给结论，再讲原因。这一页的第一句话是什么，稿子里都标好了，照着说就不会跑偏。
+[74] style=List Bullet size=10.5 bold=True :: 不要念字。页面上是短句，说的时候用「因为…所以…」把卡片之间的因果关系讲出来，比复述文字好听得多。
+[75] style=List Bullet size=10.5 bold=True :: 视频那页留余地：如果时间紧，就说「我放到最后看结算那一下」，只播结尾 40 秒。
+[76] style=List Bullet size=10.5 bold=True :: 口径提醒：队友第 7 页写的是「6 步」，我们第 11 页写的是「7 步」（多的那步是复位）。台上统一说「七步」，被问到就说第 7 步是「复位 / 重来」，属于教学收尾。
+[77] style=List Bullet size=10.5 bold=True :: 封面已经有四个人的名字和学号，开场那句可以直接接「刚才队友讲的是场景和手柄」，不用逐个点名；如果主持人要求按人介绍，再补一句谁讲哪段。
+[78] style=List Bullet size=10.5 bold=True :: 数字只用稿子里的：20 条语音、10 段音效、30 个音频资源、4 分 06 秒录屏、坡度 12–15 度。别临时改口。
