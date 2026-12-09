@@ -233,6 +233,9 @@ public class TutorialDirector : MonoBehaviour
         // 科目二接管后，第一关的 HUD 全部让位，避免两块面板重叠
         if (HandOverToExam()) return;
 
+        // 暂停面板打开时也让位，别让任务卡压在面板下面
+        if (PauseMenu.IsPaused) return;
+
         UiKit.Begin();
         float vw = UiKit.VW, vh = UiKit.VH;
 
@@ -269,8 +272,8 @@ public class TutorialDirector : MonoBehaviour
         UiKit.Label(new Rect(cx + (_done ? 0f : 96f), card.y + 22f, cw - (_done ? 0f : 96f), 28f),
                     header, UiKit.T5, UiKit.Ink, TextAnchor.MiddleLeft, true);
 
-        UiKit.Label(new Rect(cx, card.y + 62f, cw, 76f), body,
-                    UiKit.T4, UiKit.InkMid, TextAnchor.UpperLeft, false, true);
+        // 正文行距也自己控（26px），和科目二的任务卡保持同一节奏
+        UiKit.Lines(new Rect(cx, card.y + 62f, cw, 76f), body, UiKit.T4, UiKit.InkMid, 26f);
 
         // 步骤进度：六格，做完的是蓝的，当前这格是橙的
         float segW = (cw - (Steps.Length - 1) * 6f) / Steps.Length;

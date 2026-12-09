@@ -74,55 +74,77 @@ def circular_noise(shape, n):
 
 
 def engine_loop():
-    """小排量汽油机（教练车）的行驶音，2 秒无缝循环。
+    """小排量汽油机（教练车）的行驶音，2 秒无缝循环。第三版：提亮、去轰。
 
-    旧版是 45 Hz 基频 + 15 次谐波 + 45 Hz 脉冲噪声：频谱重心 103 Hz、
-    76% 的能量压在 120 Hz 以下，再加上 2 Hz 的怠速摆振——听起来就是
-    柴油机/拖拉机的「突突」。
+    用户反馈两版都「闷」「轰」，所以这版按「闷=没有高频、轰=低频堆太厚」两头一起改：
 
-    这一版按汽油机的特征重做：
-      - 基频 60 Hz，播放音高 0.55~1.62 倍 → 点火频率 33~97 Hz（约 1000~2900 rpm）
-      - 谐波按 1/k^0.8，再乘一个「车厢高通的」低阶衰减 (k/(k+1.8))^0.95：
-        把 1 阶、2 阶按住，让 3~8 阶（180~480 Hz 的嗡鸣）当主角
-      - 三个共振峰：排气 370 Hz、机体 1.1 kHz、进气 2.4 kHz
-      - 偶次谐波 ×1.25：四缸四冲程每转两次点火，2 阶、4 阶是主调
-      - 噪声是连续气流声（400~2500 Hz），不再被点火频率调制成脉冲
-      - 去掉 2 Hz 怠速摆振，只留 3 Hz、12 Hz 的轻微呼吸
+      - 基频抬到 72 Hz（2 秒 144 个周期，整数），播放音高收窄到 0.85~1.50
+        → 怠速点火频率 61 Hz、最高 108 Hz（约 1200~3200 rpm 的教练车）
+      - 1 次谐波单独压到 0.19 倍：低音鼓一样的「轰」基本来自基频，
+        真正给「汽油机」音色的是 2~8 次谐波（144~576 Hz）
+      - 四个共振峰搬到 220 / 700 / 1600 / 3200 Hz，前两个宽、后两个窄：
+        旧的 370 Hz 单一窄峰是「闷罐」的来源
+      - 加「气门声」：每次点火 4 ms 的 1.5~7 kHz 衰减噪声，电平 0.10，
+        这一层几乎不增加低频，但会把整体从闷变脆
+      - 气流噪声抬到 300~4000 Hz、电平 0.14
+      - 最后 60 Hz 高通 + 轻微软削波，把 60 Hz 以下的次低频直接砍掉
 
-    实测：重心 271 Hz、120 Hz 以下占 24%、120~800 Hz 占 69%、包络在 2 Hz
-    上的调制量从 1317 降到 13。
+    目标是频谱重心落在 450~650 Hz、120 Hz 以下低于 12%、2 kHz 以上超过 8%。
     """
     n = 2 * SR
     t = np.arange(n) / SR
-    f0 = 60.0                       # 60 周期/秒，2 秒窗口正好整数倍
+    f0 = 72.0                       # 2 秒窗口正好 144 个周期，循环无缝
 
     def formant(f):
         return (1.0
-                + 1.40 * np.exp(-((f - 370.0) / 280.0) ** 2)
-                + 0.55 * np.exp(-((f - 1100.0) / 500.0) ** 2)
-                + 0.25 * np.exp(-((f - 2400.0) / 700.0) ** 2))
+                + 0.90 * np.exp(-((f - 220.0) / 260.0) ** 2)
+                + 0.55 * np.exp(-((f - 700.0) / 420.0) ** 2)
+                + 0.32 * np.exp(-((f - 1600.0) / 600.0) ** 2)
+                + 0.20 * np.exp(-((f - 3200.0) / 900.0) ** 2))
 
     harm = np.zeros_like(t)
-    for k in range(1, 16):
+    for k in range(1, 26):
         f = k * f0
-        amp = formant(f) / (k ** 0.8) * ((k / (k + 1.8)) ** 0.95)
+        if f > 8000.0:
+            break
+        # 低阶单独压：k=1 只有 0.19，k=2 以上迅速回到正常
+        base = formant(f) / (k ** 0.72)
+        base *= (k / (k + 2.6)) ** 1.35
         if k % 2 == 0:
-            amp *= 1.25
-        harm += amp * np.sin(2 * np.pi * f * t + (k * 2.1) % (2 * np.pi))
+            base *= 1.15                       # 四缸四冲程：每转两次点火，偶次更重
+        harm += base * np.sin(2 * np.pi * f * t + (k * 2.1) % (2 * np.pi))
     harm /= np.sqrt((harm ** 2).mean())
 
-    # 气流/机械噪声：连续的，只带轻微的转速起伏
-    air = circular_noise(lambda f: band(f, 400.0, 2500.0, order=3) *
-                         (0.5 + 0.5 * np.exp(-((f - 900.0) / 700.0) ** 2)), n)
+    # 气流声：宽带，带一点转速起伏
+    air = circular_noise(lambda f: band(f, 300.0, 4000.0, order=3) *
+                         (0.55 + 0.45 * np.exp(-((f - 1100.0) / 1200.0) ** 2)), n)
     air /= np.sqrt((air ** 2).mean())
-    flutter = 1.0 + 0.08 * np.sin(2 * np.pi * f0 * t) + 0.03 * np.sin(2 * np.pi * 12.0 * t)
+    flutter = 1.0 + 0.07 * np.sin(2 * np.pi * f0 * t) + 0.03 * np.sin(2 * np.pi * 12.0 * t)
     air *= flutter
 
-    sig = 0.90 * harm + 0.10 * air
+    # 气门/机械「嗒」：每个点火周期一次 4 ms 衰减噪声，再带通到 1.5~7 kHz
+    tick_n = np.arange(n) / SR
+    period = 1.0 / f0
+    phase = np.mod(tick_n, period)
+    env = np.exp(-phase / 0.004)
+    tick = rng.normal(0, 1, n) * env
+    tick = fft_filter(tick, lo=1500.0, hi=7000.0, order=2)
+    tick /= np.sqrt((tick ** 2).mean())
+
+    sig = 0.86 * harm + 0.14 * air + 0.10 * tick
     sig /= np.sqrt((sig ** 2).mean())
-    sig = np.tanh(0.85 * sig) / np.tanh(0.85)          # 轻微软削波，给一点排气毛边
-    sig *= 1.0 + 0.04 * np.sin(2 * np.pi * 3.0 * t)    # 呼吸感，别太机械
-    save("engine_loop.wav", sig, peak_out=0.72)
+
+    # 存在感搁架：1~5 kHz 抬一点、200~300 Hz 的「罐子味」压一点
+    freqs = np.fft.rfftfreq(n, 1.0 / SR)
+    shape = (1.0 + 0.55 * np.exp(-((freqs - 2600.0) / 1600.0) ** 2)
+             - 0.22 * np.exp(-((freqs - 250.0) / 180.0) ** 2))
+    sig = np.fft.irfft(np.fft.rfft(sig) * shape, n)
+
+    sig = fft_filter(sig, lo=60.0, order=2)              # 砍掉 60 Hz 以下的次低频
+    sig /= np.sqrt((sig ** 2).mean())
+    sig = np.tanh(0.55 * sig) / np.tanh(0.55)            # 只留一点排气毛边，别削出方波
+    sig *= 1.0 + 0.02 * np.sin(2 * np.pi * 3.0 * t)
+    save("engine_loop.wav", sig, peak_out=0.70)
 
 
 def wind_loop():

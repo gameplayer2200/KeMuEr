@@ -124,3 +124,6 @@ InitTestScene*.unity*
 
 # python 缓存
 __pycache__/
+
+# 界面截图用的临时播放器（约 290 MB，不入库）
+/.snapshot/

@@ -81,7 +81,7 @@ public class GameMenu : MonoBehaviour
         return best > 0 ? best + " 分" : "未练";
     }
 
-    int _sel = 1;          // 默认停在「开始考试」上
+    int _sel = 0;          // 默认停在当前最该做的那一项（见 SelectDefault）
     string _toast;         // 点被锁住的项时的一句话提示
     float _toastUntil;
     int _fadeFrames;
@@ -91,6 +91,20 @@ public class GameMenu : MonoBehaviour
     void Awake()
     {
         BuildItems();
+        SelectDefault();
+    }
+
+    /// <summary>默认选中：主操作解锁了就停在它上面，否则停在第一项可点的（新手教学），
+    /// 不让光标一开机就落在灰行上。</summary>
+    void SelectDefault()
+    {
+        for (int i = 0; i < _items.Count; i++)
+            if (_items[i].primary && !_items[i].locked) { _sel = i; return; }
+
+        for (int i = 0; i < _items.Count; i++)
+            if (!_items[i].locked && !_items[i].quit) { _sel = i; return; }
+
+        _sel = 0;
     }
 
     void Start()
@@ -195,7 +209,9 @@ public class GameMenu : MonoBehaviour
         float listH = n * (bh + gapY) + 28f;
         float leftH = 236f + 62f + opsH;
         float contentH = Mathf.Max(leftH, listH);
-        float top = Mathf.Max(32f, (vh - contentH) * 0.5f);
+        // 入场：整块从下方 12px 抬上来（unscaledTime，切场景前也不会卡住）
+        float rise = (1f - UiKit.Eased("menu-in", 1f, 6f, 0f)) * 12f;
+        float top = Mathf.Max(32f, (vh - contentH) * 0.5f) + rise;
 
         // ================= 左栏：指示牌 =================
         Rect sign = new Rect(leftX, top, signW, 236f);
@@ -212,11 +228,16 @@ public class GameMenu : MonoBehaviour
                     "倒车入库 · 侧方停车 · 半坡定点 · 直角转弯 · 曲线",
                     UiKit.T3, new Color(1f, 1f, 1f, 0.62f), TextAnchor.MiddleCenter);
 
-        // ---- 左栏：操作提示 ----
+        // ---- 左栏：一句引导 ----
+        // 这里原本放「专项训练 0/5 达标」，和中间的进度卡完全重复；
+        // 换成一句「下一步该点哪」，顺便解释右侧列表的默认选中项为什么是它。
         float summaryY = sign.yMax + 16f;
         UiKit.Dash(new Rect(leftX, summaryY, signW, 2f), new Color(1f, 1f, 1f, 0.14f));
-        UiKit.Label(new Rect(leftX, summaryY + 10f, signW, 24f), Km2Records.Summary(),
-                    UiKit.T3, new Color(1f, 1f, 1f, 0.58f));
+        bool examOpen = Km2Records.AllSubjectsPassed;
+        UiKit.Pill(new Rect(leftX, summaryY + 11f, 64f, 24f), "推荐", UiKit.Cone, Color.white, UiKit.T2);
+        UiKit.Label(new Rect(leftX + 76f, summaryY + 9f, signW - 76f, 28f),
+                    examOpen ? "五项都过了，直接开考" : "先走一遍新手教学，跑完直接进考场",
+                    UiKit.T3, new Color(1f, 1f, 1f, 0.66f));
 
         Rect ops = new Rect(leftX, summaryY + 46f, opsW, opsH);
         UiKit.Card(ops, UiKit.Paper, UiKit.R, 0.22f);
@@ -259,6 +280,15 @@ public class GameMenu : MonoBehaviour
             DrawProgressCard(new Rect(leftX + signW + gap, top, progressW, leftH));
 
         // ================= 右栏：科目清单 =================
+        // 状态胶囊统一列宽（取全表最宽的一条），右侧才齐
+        float rightColW = 0f;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            var t = _items[i];
+            if (string.IsNullOrEmpty(t.right)) continue;
+            rightColW = Mathf.Max(rightColW, UiKit.Width(t.right, UiKit.T1, true) + 30f);
+        }
+
         for (int i = 0; i < _items.Count; i++)
         {
             var it = _items[i];
@@ -266,17 +296,28 @@ public class GameMenu : MonoBehaviour
             bool hover = r.Contains(Event.current.mousePosition);
             if (hover && _sel != i) _sel = i;
 
-            bool hot = _sel == i;
-            if (UiKit.Row(r, it.label, it.note, hot, it.primary, it.locked, (i + 1).ToString("00"), it.right))
+            // 右侧状态胶囊的颜色按语义给：推荐=橙、已达标=绿、锁住/未练=灰
+            Color? tint;
+            if (it.primary && !it.locked) tint = Color.white;
+            else if (it.right == "推荐") tint = UiKit.Cone;
+            else if (!string.IsNullOrEmpty(it.right) && it.right.EndsWith("分")) tint = UiKit.Pass;
+            else tint = UiKit.InkSoft;
+
+            if (UiKit.Row(r, it.label, it.note, _sel == i, it.primary, it.locked,
+                          (i + 1).ToString("00"), it.right, tint, rightColW))
             {
                 Activate(i);
                 Event.current.Use();
             }
         }
 
-        UiKit.Label(new Rect(rightX, top + n * (bh + gapY) + 4f, listW, 22f),
-                    "↑ ↓ / 摇杆 选择     回车 / 绿键 确认", UiKit.T2, new Color(1f, 1f, 1f, 0.42f),
-                    TextAnchor.MiddleCenter);
+        // 键位提示：键帽 + 说明，比一行灰字好认
+        float hy = top + n * (bh + gapY) + 10f;
+        float kw = UiKit.Keys(rightX, hy, new[] { "↑ ↓", "摇杆" }, "选择",
+                              null, null, null, new Color(1f, 1f, 1f, 0.42f));
+        UiKit.Keys(rightX + kw + 22f, hy, new[] { "回车", "绿键" }, "确认",
+                   new Color(1f, 1f, 1f, 0.14f), new Color(1f, 1f, 1f, 0.85f), null,
+                   new Color(1f, 1f, 1f, 0.42f));
 
         // ================= 页脚 =================
         UiKit.Dash(new Rect(leftX, vh - 30f, contentW, 1f), new Color(1f, 1f, 1f, 0.10f));
@@ -322,8 +363,9 @@ public class GameMenu : MonoBehaviour
         int passed = Km2Records.SubjectsPassed();
         float y = card.y + 74f;
 
-        UiKit.Bar(new Rect(x, y, w, 8f), passed / (float)Km2Records.SubjectKeys.Length, UiKit.SignBlue, UiKit.PaperSunk);
-        y += 24f;
+        // 五段进度：走过的、当前的、没到的一眼分得开（比一根细线看得清）
+        UiKit.Stepper(new Rect(x, y, w, 6f), Km2Records.SubjectKeys.Length, passed);
+        y += 22f;
 
         for (int i = 0; i < Km2Records.SubjectKeys.Length; i++)
         {
@@ -331,13 +373,13 @@ public class GameMenu : MonoBehaviour
             bool ok = best >= Km2Records.SubjectPassScore;
             Color c = ok ? UiKit.Pass : (best > 0 ? UiKit.Warn : UiKit.Hair);
 
-            UiKit.Dot(new Rect(x, y + 20f, 10f, 10f), c);
-            UiKit.Label(new Rect(x + 20f, y, w - 100f, 42f),
+            UiKit.Dot(new Rect(x, y + 15f, 10f, 10f), c);
+            UiKit.Label(new Rect(x + 20f, y, w - 84f, 34f),
                         Km2Records.SubjectNames[i], UiKit.T4, ok ? UiKit.Ink : UiKit.InkMid);
-            UiKit.Label(new Rect(x + w - 90f, y, 90f, 42f),
-                        ok ? best + " 分" : (best > 0 ? best + " 分" : "未练"),
+            UiKit.Label(new Rect(x + w - 64f, y, 64f, 34f),
+                        ok || best > 0 ? best + " 分" : "未练",
                         UiKit.T3, c, TextAnchor.MiddleRight, true);
-            y += 60f;
+            y += 50f;
         }
 
         UiKit.Dash(new Rect(x, y + 2f, w, 1f), UiKit.Hair, 8f, 6f);
@@ -362,8 +404,8 @@ public class GameMenu : MonoBehaviour
         // 底部大数字，把中栏下半段填满
         y += 46f;
         UiKit.Label(new Rect(x, y, w, 20f), "已达标", UiKit.T2, UiKit.InkSoft);
-        UiKit.Label(new Rect(x, y + 18f, w, 54f), passed + " / " + Km2Records.SubjectKeys.Length,
-                    UiKit.T7, UiKit.SignBlue, TextAnchor.MiddleLeft, true);
+        UiKit.Num(new Rect(x, y + 18f, w, 54f), passed + " / " + Km2Records.SubjectKeys.Length,
+                  UiKit.T7 + 2, UiKit.SignBlue, TextAnchor.MiddleLeft, true);
 
         UiKit.Label(new Rect(x, card.yMax - 34f, w, 20f), "成绩保存在本机", UiKit.T2, UiKit.InkSoft);
     }

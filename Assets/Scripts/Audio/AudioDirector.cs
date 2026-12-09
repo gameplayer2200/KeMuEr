@@ -292,6 +292,9 @@ public class AudioDirector : MonoBehaviour
     {
         if (!showSubtitle || !Application.isPlaying) return;
 
+        // 暂停面板 / 结算成绩单铺满屏时字幕让位，别跟卡片抢底部
+        if (PauseMenu.IsPaused || Km2RouteDirector.ShowingResult) return;
+
         string text = CurrentSubtitle;
         if (string.IsNullOrEmpty(text)) return;
 
