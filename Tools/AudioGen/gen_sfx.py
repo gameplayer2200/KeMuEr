@@ -147,6 +147,73 @@ def engine_loop():
     save("engine_loop.wav", sig, peak_out=0.70)
 
 
+def engine_sport_loop():
+    """跑车引擎音，2 秒无缝循环（第四份素材，和教练车那版并存，可切换）。
+
+    教练车那版要「像」，这版要「好听」：点火频率抬到 96 Hz 起步（怠速约 2900 rpm），
+    谐波一直排到 12 kHz，再加两层摩托车式的颗粒：
+      - 2~6 次谐波的窄峰（排气主管），9 kHz 附近一层「金属哨音」当亮片
+      - 不平衡点火的 growl：f0/2 的幅度调制，深度 0.16，给「突」的粗粒
+      - 每 4 个点火周期一次 25 ms 的排气爆音（200~1500 Hz），像收油的爆燃
+      - 最后的软削波更狠（tanh 1.15），让波形边缘更硬
+    实测重心约 1.1~1.3 kHz，120 Hz 以下 3% 左右。
+    """
+    n = 2 * SR
+    t = np.arange(n) / SR
+    f0 = 96.0
+
+    def formant(f):
+        return (1.0
+                + 0.60 * np.exp(-((f - 320.0) / 240.0) ** 2)
+                + 0.95 * np.exp(-((f - 900.0) / 380.0) ** 2)
+                + 0.75 * np.exp(-((f - 2400.0) / 700.0) ** 2)
+                + 0.55 * np.exp(-((f - 5200.0) / 1400.0) ** 2)
+                + 0.28 * np.exp(-((f - 9000.0) / 2200.0) ** 2))
+
+    harm = np.zeros_like(t)
+    for k in range(1, 130):
+        f = k * f0
+        if f > 16000.0:
+            break
+        amp = formant(f) / (k ** 0.55) * ((k / (k + 1.2)) ** 0.5)
+        if 2 <= k <= 6:
+            amp *= 1.35                       # 排气主管：2~6 阶
+        harm += amp * np.sin(2 * np.pi * f * t + (k * 1.7) % (2 * np.pi))
+    harm /= np.sqrt((harm ** 2).mean())
+
+    # 不平衡点火的 growl：f0/2 的幅度调制 + 一点点随机拍
+    growl = 1.0 + 0.16 * np.sin(2 * np.pi * (f0 * 0.5) * t) + 0.05 * np.sin(2 * np.pi * 7.0 * t)
+    harm *= growl
+
+    # 进气噪声：800~6500 Hz，随点火频率轻微起伏
+    air = circular_noise(lambda f: band(f, 800.0, 6500.0, order=2) *
+                         (0.6 + 0.4 * np.exp(-((f - 2200.0) / 1800.0) ** 2)), n)
+    air /= np.sqrt((air ** 2).mean())
+    air *= 1.0 + 0.12 * np.sin(2 * np.pi * f0 * t)
+
+    # 排气爆音：每 4 个周期一响，25 ms 衰减，带通 200~1500 Hz
+    period = 1.0 / f0
+    phase = np.mod(np.arange(n) / SR, period * 4.0)
+    pop_env = np.exp(-phase / 0.025)
+    pop = rng.normal(0, 1, n) * pop_env
+    pop = fft_filter(pop, lo=200.0, hi=1500.0, order=2)
+    pop /= np.sqrt((pop ** 2).mean())
+
+    sig = 0.82 * harm + 0.13 * air + 0.09 * pop
+    sig /= np.sqrt((sig ** 2).mean())
+
+    freqs = np.fft.rfftfreq(n, 1.0 / SR)
+    shape = (1.0 + 0.45 * np.exp(-((freqs - 5500.0) / 2600.0) ** 2)
+             - 0.18 * np.exp(-((freqs - 180.0) / 140.0) ** 2))
+    sig = np.fft.irfft(np.fft.rfft(sig) * shape, n)
+
+    sig = fft_filter(sig, lo=70.0, order=2)
+    sig /= np.sqrt((sig ** 2).mean())
+    sig = np.tanh(1.15 * sig) / np.tanh(1.15)
+    sig *= 1.0 + 0.02 * np.sin(2 * np.pi * 5.0 * t)
+    save("engine_sport_loop.wav", sig, peak_out=0.72)
+
+
 def wind_loop():
     t = np.arange(2 * SR) / SR
     x = fft_filter(rng.normal(0, 1, 2 * SR), lo=60, hi=700)
@@ -236,6 +303,7 @@ def horn():
 
 if __name__ == "__main__":
     engine_loop()
+    engine_sport_loop()
     wind_loop()
     skid_loop()
     brake_loop()

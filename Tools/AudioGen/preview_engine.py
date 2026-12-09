@@ -18,8 +18,10 @@ import gen_sfx
 SR = gen_sfx.SR
 rng = np.random.default_rng(20261119)
 DESKTOP = os.path.join(os.path.expanduser("~"), "Desktop")
-CUR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                   "Assets", "Resources", "Audio", "Sfx", "engine_loop.wav")
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                      "Assets", "Resources", "Audio", "Sfx")
+CUR = os.path.join(ASSETS, "engine_loop.wav")
+SPORT = os.path.join(ASSETS, "engine_sport_loop.wav")
 
 
 def engine_v2():
