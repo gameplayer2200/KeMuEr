@@ -11,10 +11,10 @@ using UnityEngine;
 public class CarAudio : MonoBehaviour
 {
     [Header("音量")]
-    public float engineVolume = 0.20f;
-    public float windVolume = 0.14f;
-    public float skidVolume = 0.18f;
-    public float brakeVolume = 0.14f;
+    public float engineVolume = 0.55f;
+    public float windVolume = 0.22f;
+    public float skidVolume = 0.30f;
+    public float brakeVolume = 0.22f;
     public float reverseBeepVolume = 0.45f;
 
     [Header("引擎音高")]
@@ -113,7 +113,10 @@ public class CarAudio : MonoBehaviour
         if (!_ready || _car == null) return;
 
         var director = AudioDirector.Instance;
-        float sfx = director != null ? director.SfxVolumeNow * director.SfxDuck : 1f;
+        float vol = director != null ? director.SfxVolumeNow : 1f;
+        float duck = director != null ? director.SfxDuck : 1f;
+        float sfx = vol * duck;                       // 其余音效：语音播报时照常压
+        float engineDuck = Mathf.Lerp(0.78f, 1f, duck); // 引擎：语音期间只压到 78%，不然整段被压没
 
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         float speed = _car.Speed;
@@ -141,9 +144,9 @@ public class CarAudio : MonoBehaviour
         {
             _engine.pitch = Mathf.Lerp(_engine.pitch, targetEnginePitch, 1f - Mathf.Exp(-dt * 6f));
 
-            float target = engineVolume * (0.55f + 0.75f * rev);
+            float target = engineVolume * (0.72f + 0.60f * rev);
             _engineVol = Mathf.MoveTowards(_engineVol, target, dt * 0.8f);
-            _engine.volume = _engineVol * sfx;
+            _engine.volume = _engineVol * vol * engineDuck;
         }
 
         // ---- 风噪：只跟车速 ----
