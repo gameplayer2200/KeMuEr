@@ -175,7 +175,7 @@ public class TutorialDirector : MonoBehaviour
         if (_step >= Steps.Length)
         {
             _done = true;
-            ShowToast("教学完成！按键都认识了，接下来跑一圈：1 倒车入库");
+            ShowToast("教学完成！按键都认识了，接下来选下一站");
             AudioDirector.Say(VoiceLines.TutDone);
             if (Completed != null) Completed();
         }
@@ -222,35 +222,6 @@ public class TutorialDirector : MonoBehaviour
 
     // ---------------- HUD ----------------
 
-    GUIStyle _titleStyle;
-    GUIStyle _bodyStyle;
-    GUIStyle _smallStyle;
-    GUIStyle _bigStyle;
-
-    void EnsureStyles()
-    {
-        if (_titleStyle != null) return;
-
-        _titleStyle = new GUIStyle(GUI.skin.label);
-        _titleStyle.fontSize = 24;
-        _titleStyle.fontStyle = FontStyle.Bold;
-        _titleStyle.normal.textColor = new Color(1f, 0.93f, 0.82f);
-
-        _bodyStyle = new GUIStyle(GUI.skin.label);
-        _bodyStyle.fontSize = 18;
-        _bodyStyle.wordWrap = true;
-        _bodyStyle.normal.textColor = Color.white;
-
-        _smallStyle = new GUIStyle(GUI.skin.label);
-        _smallStyle.fontSize = 15;
-        _smallStyle.normal.textColor = new Color(0.85f, 0.88f, 0.92f);
-
-        _bigStyle = new GUIStyle(GUI.skin.label);
-        _bigStyle.fontSize = 30;
-        _bigStyle.fontStyle = FontStyle.Bold;
-        _bigStyle.normal.textColor = new Color(0.55f, 1f, 0.55f);
-    }
-
     /// <summary>科目二接管后，第一关的 HUD 就不再画，避免两块卡片叠在一起。</summary>
     bool HandOverToExam()
     {
@@ -259,16 +230,19 @@ public class TutorialDirector : MonoBehaviour
 
     void OnGUI()
     {
-        EnsureStyles();
-
         // 科目二接管后，第一关的 HUD 全部让位，避免两块面板重叠
         if (HandOverToExam()) return;
 
+        UiKit.Begin();
+        float vw = UiKit.VW, vh = UiKit.VH;
+
         // ---- 顶部任务卡 ----
-        float cardW = Mathf.Min(660f, Screen.width - 48f);
-        float cardH = 148f;
+        float cardW = Mathf.Min(580f, vw - 24f - 292f);
+        float cardH = 188f;
         Rect card = new Rect(24f, 24f, cardW, cardH);
-        DrawPanel(card, new Color(0.04f, 0.05f, 0.07f, 0.80f));
+        UiKit.Card(card, UiKit.Paper, UiKit.R, 0.26f);
+        UiKit.Round(new Rect(card.x, card.y, cardW, 6f), UiKit.SignBlue, 3);
+        UiKit.Round(new Rect(card.x, card.y, cardW, 14f), UiKit.SignBlue, 6);
 
         string header;
         string body;
@@ -276,80 +250,114 @@ public class TutorialDirector : MonoBehaviour
         if (_done)
         {
             header = "按键教学 · 完成";
-            body = "摇杆和四个按键都认识了。\n直接上场考试吧。";
+            body = "摇杆和四个按键都认识了。\n接下来跑一圈：倒车入库 → 侧方停车 → 半坡定点 → 直角转弯 → 曲线。";
         }
         else
         {
             var step = Steps[Mathf.Min(_step, Steps.Length - 1)];
-            header = string.Format("按键教学  {0}/{1}  ·  {2}", _step + 1, Steps.Length, step.title);
+            header = step.title;
             body = step.text;
         }
 
-        GUI.Label(new Rect(card.x + 18f, card.y + 10f, card.width - 36f, 32f), header, _titleStyle);
-        GUI.Label(new Rect(card.x + 18f, card.y + 48f, card.width - 36f, 92f), body, _bodyStyle);
+        float cx = card.x + 20f, cw = cardW - 40f;
 
-        // ---- 左下操作说明 ----
-        float helpH = 172f;
-        float helpY = Screen.height - helpH - 24f;
-        if (helpY < card.y + cardH + 12f) helpY = Mathf.Max(0f, Screen.height - helpH);
-        Rect help = new Rect(24f, helpY, Mathf.Min(494f, Screen.width - 48f), helpH);
-        DrawPanel(help, new Color(0.04f, 0.05f, 0.07f, 0.72f));
-        GUI.Label(new Rect(help.x + 16f, help.y + 8f, 440f, 26f), "操作", _titleStyle);
-        var helpStyle = new GUIStyle(_smallStyle) { fontSize = 12 };
-        GUI.Label(new Rect(help.x + 16f, help.y + 36f, help.width - 24f, 132f),
-            CarInputMap.HelpLines(_input), helpStyle);
+        if (!_done)
+            UiKit.Pill(new Rect(cx, card.y + 24f, 84f, 24f),
+                       string.Format("{0} / {1}", _step + 1, Steps.Length),
+                       UiKit.SignBlue, Color.white, UiKit.T2);
+
+        UiKit.Label(new Rect(cx + (_done ? 0f : 96f), card.y + 22f, cw - (_done ? 0f : 96f), 28f),
+                    header, UiKit.T5, UiKit.Ink, TextAnchor.MiddleLeft, true);
+
+        UiKit.Label(new Rect(cx, card.y + 62f, cw, 76f), body,
+                    UiKit.T4, UiKit.InkMid, TextAnchor.UpperLeft, false, true);
+
+        // 步骤进度：六格，做完的是蓝的，当前这格是橙的
+        float segW = (cw - (Steps.Length - 1) * 6f) / Steps.Length;
+        for (int i = 0; i < Steps.Length; i++)
+        {
+            Color c = _done ? UiKit.SignBlue
+                    : (i < _step ? UiKit.SignBlue : (i == _step ? UiKit.Cone : UiKit.PaperSunk));
+            UiKit.Round(new Rect(cx + i * (segW + 6f), card.y + cardH - 20f, segW, 4f), c, 2);
+        }
+
+        // ---- 左下操作说明：贴到任务卡下面，把屏幕底部整条让给字幕 ----
+        float helpW = Mathf.Min(540f, vw - 48f);
+        string helpText = CarInputMap.HelpLines(_input);
+        GUIStyle helpStyle = UiKit.Text(UiKit.T2, UiKit.InkMid, TextAnchor.UpperLeft, false, true);
+        float textH = helpStyle.CalcHeight(new GUIContent(helpText), helpW - 40f);
+
+        float helpH = 54f + textH + 16f;   // 标题 + 虚线 + 正文 + 底部留白，按内容自适应
+        float helpY = card.y + cardH + 14f;
+        if (helpY + helpH > vh - 90f) helpY = Mathf.Max(0f, vh - helpH - 90f);
+        Rect help = new Rect(24f, helpY, helpW, helpH);
+        UiKit.Card(help, UiKit.Paper, UiKit.R, 0.20f);
+
+        UiKit.Label(new Rect(help.x + 20f, help.y + 14f, helpW - 40f, 22f), "操作",
+                    UiKit.T3, UiKit.InkMid, TextAnchor.MiddleLeft, true);
+        UiKit.Dash(new Rect(help.x + 20f, help.y + 42f, helpW - 40f, 2f), UiKit.Hair, 8f, 6f);
+        UiKit.Label(new Rect(help.x + 20f, help.y + 54f, helpW - 40f, textH), helpText,
+                    UiKit.T2, UiKit.InkMid, TextAnchor.UpperLeft, false, true);
 
         // ---- 右上仪表 ----
         if (car != null)
         {
-            Rect dash = new Rect(Screen.width - 250f, 24f, 226f, 118f);
-            DrawPanel(dash, new Color(0.04f, 0.05f, 0.07f, 0.75f));
+            Rect dash = new Rect(vw - 24f - 268f, 24f, 268f, 176f);
+            UiKit.Card(dash, UiKit.Paper, UiKit.R, 0.26f);
 
-            var speedStyle = new GUIStyle(_titleStyle);
-            speedStyle.fontSize = 30;
-            speedStyle.normal.textColor = Color.white;
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 6f, 200f, 36f),
-                Mathf.RoundToInt(car.SpeedKmh) + " km/h", speedStyle);
+            float dx = dash.x + 22f, dw = dash.width - 44f;
+
+            UiKit.Label(new Rect(dx, dash.y + 12f, 140f, 52f),
+                        Mathf.RoundToInt(car.SpeedKmh).ToString(), UiKit.T7, UiKit.Ink, TextAnchor.MiddleLeft, true);
+            UiKit.Label(new Rect(dx + 94f, dash.y + 38f, 90f, 20f), "km/h", UiKit.T3, UiKit.InkSoft);
 
             string gear = car.Gear == DriveGear.Reverse ? "R 倒挡"
                         : car.Gear == DriveGear.Neutral ? "N 空挡" : "1 前进挡";
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 46f, 200f, 24f),
-                gear + (_input != null && _input.Handbrake ? "   手刹" : ""), _smallStyle);
-            if (_input != null)
-                GUI.Label(new Rect(dash.x + 16f, dash.y + 76f, 210f, 22f), _input.CurrentProfileName, _smallStyle);
-        }
+            Color gearColor = car.Gear == DriveGear.Reverse ? UiKit.Cone
+                            : car.Gear == DriveGear.Neutral ? UiKit.InkSoft : UiKit.SignBlue;
+            UiKit.Pill(new Rect(dx, dash.y + 70f, 112f, 28f), gear, gearColor, Color.white, UiKit.T3);
 
-        // ---- 步骤进度条 ----
-        if (!_done)
-        {
-            Rect bar = new Rect(Screen.width * 0.5f - 160f, 24f, 320f, 40f);
-            DrawPanel(bar, new Color(0.04f, 0.05f, 0.07f, 0.62f));
-            var s = new GUIStyle(_smallStyle) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(bar, string.Format("第 {0} / {1} 步", _step + 1, Steps.Length), s);
+            if (_input != null && _input.Handbrake)
+                UiKit.Pill(new Rect(dx + 120f, dash.y + 70f, 78f, 28f), "手刹", UiKit.Fail, Color.white, UiKit.T3);
+
+            UiKit.Label(new Rect(dx, dash.y + 106f, dw, 20f), "本机控制器", UiKit.T2, UiKit.InkSoft);
+            UiKit.Label(new Rect(dx, dash.y + 128f, dw, 22f),
+                        _input != null ? _input.CurrentProfileName : "未连接", UiKit.T3, UiKit.InkMid);
         }
 
         // ---- Toast ----
         if (Time.time < _toastUntil && !string.IsNullOrEmpty(_toast))
         {
-            var s = new GUIStyle(_bodyStyle);
-            s.fontSize = 20;
-            s.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(new Rect(0f, Screen.height * 0.72f, Screen.width, 40f), _toast, s);
+            int size = UiKit.T5;
+            float textW = UiKit.Width(_toast, size);
+            if (textW > vw - 160f)
+            {
+                size = UiKit.T4;
+                textW = UiKit.Width(_toast, size);
+            }
+
+            float tw = Mathf.Min(textW + 84f, vw - 60f);
+            Rect box = new Rect((vw - tw) * 0.5f, vh * 0.70f, tw, 62f);
+            UiKit.Card(box, UiKit.Paper, UiKit.R, 0.26f);
+            UiKit.Round(new Rect(box.x, box.y + 12f, 4f, box.height - 24f), UiKit.Cone, 2);
+            UiKit.Label(new Rect(box.x + 24f, box.y, tw - 44f, box.height), _toast,
+                        size, UiKit.Ink, TextAnchor.MiddleCenter);
         }
 
         if (_done)
         {
-            var s = new GUIStyle(_bigStyle);
-            s.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(new Rect(0f, Screen.height * 0.30f, Screen.width, 60f), "按键教学完成", s);
+            string sub = "接下来选择下一站";
+            float tw = Mathf.Clamp(Mathf.Max(UiKit.Width("按键教学完成", UiKit.T6, true),
+                                              UiKit.Width(sub, UiKit.T3)) + 96f,
+                                   360f, vw - 60f);
+            float th = 104f;
+            Rect box = new Rect((vw - tw) * 0.5f, vh * 0.34f, tw, th);
+            UiKit.Card(box, UiKit.Paper, 14, 0.32f);
+            UiKit.Round(new Rect(box.x, box.y, tw, 6f), UiKit.Pass, 3);
+            UiKit.Label(new Rect(box.x, box.y + 28f, tw, 36f), "按键教学完成",
+                        UiKit.T6, UiKit.Pass, TextAnchor.MiddleCenter, true);
+            UiKit.Label(new Rect(box.x, box.y + 70f, tw, 22f), sub,
+                        UiKit.T3, UiKit.InkMid, TextAnchor.MiddleCenter);
         }
-    }
-
-    static void DrawPanel(Rect r, Color c)
-    {
-        var old = GUI.color;
-        GUI.color = c;
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = old;
     }
 }

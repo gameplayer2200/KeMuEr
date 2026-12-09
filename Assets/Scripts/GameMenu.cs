@@ -5,6 +5,9 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// 主菜单：开始考试 / 五个专项训练 / 退出。
 /// 支持鼠标点选，也支持键盘与手柄（W/S 或摇杆上下移动，回车 / 前进挡键确认）。
+///
+/// 视觉走「考场指示牌」一路：左侧一块交通标志蓝的牌子上写科目名，
+/// 中间是专项达标进度，右侧是纸白的科目清单，主操作只有一个（锥桶橙实心）。
 /// </summary>
 public class GameMenu : MonoBehaviour
 {
@@ -21,6 +24,7 @@ public class GameMenu : MonoBehaviour
     {
         public string label;
         public string note;
+        public string right;
         public string scene;
         public bool primary;
         public bool quit;
@@ -33,35 +37,48 @@ public class GameMenu : MonoBehaviour
     void BuildItems()
     {
         _items.Clear();
-        _items.Add(new Item { label = "新手教学 · 练习", note = "6 步按键教学 → 练习一圈 → 进考场", scene = ScenePractice });
+        _items.Add(new Item
+        {
+            label = "新手教学 · 练习",
+            note = "6 步按键教学 → 练习一圈 → 进考场",
+            right = "推荐",
+            scene = ScenePractice
+        });
         bool unlocked = Km2Records.AllSubjectsPassed;
         _items.Add(new Item
         {
             label = unlocked ? "开始考试" : "开始考试（未解锁）",
             note = unlocked ? "五项连考 · 倒车入库起" : ("五个专项都到 80 分才解锁 · 现在 " + Km2Records.SubjectsPassed() + "/" + Km2Records.SubjectKeys.Length),
+            right = unlocked ? "可考" : "未解锁",
             scene = SceneExam,
             primary = true,
             locked = !unlocked
         });
-        _items.Add(new Item { label = "倒车入库", note = Km2Records.SubjectNote("bay"), scene = SceneBay });
-        _items.Add(new Item { label = "侧方停车", note = Km2Records.SubjectNote("parallel"), scene = SceneParallel });
-        _items.Add(new Item { label = "半坡定点停车", note = Km2Records.SubjectNote("slope"), scene = SceneSlope });
-        _items.Add(new Item { label = "直角转弯", note = Km2Records.SubjectNote("corner"), scene = SceneCorner });
-        _items.Add(new Item { label = "曲线行驶 S 弯", note = Km2Records.SubjectNote("curve"), scene = SceneCurve });
+        _items.Add(new Item { label = "倒车入库", note = "倒进库位，车身摆正", right = SubjectRight("bay"), scene = SceneBay });
+        _items.Add(new Item { label = "侧方停车", note = "倒入车位，四角在线内", right = SubjectRight("parallel"), scene = SceneParallel });
+        _items.Add(new Item { label = "半坡定点停车", note = "定点停稳，按时起步", right = SubjectRight("slope"), scene = SceneSlope });
+        _items.Add(new Item { label = "直角转弯", note = "贴外侧通过直角弯", right = SubjectRight("corner"), scene = SceneCorner });
+        _items.Add(new Item { label = "曲线行驶 S 弯", note = "低速沿 S 弯通过", right = SubjectRight("curve"), scene = SceneCurve });
 
         if (Km2Records.ChallengeUnlocked)
         {
-            int best = Km2Records.BestChallenge;
             _items.Add(new Item
             {
                 label = "挑战模式",
-                note = best > 0 ? ("严格规则 · 最高 " + best + " 分") : "严格规则 · 照搬真实科目二",
+                note = "严格规则 · 照搬真实科目二",
+                right = Km2Records.BestChallenge > 0 ? Km2Records.BestChallenge + " 分" : "已解锁",
                 scene = SceneExam,
                 challenge = true
             });
         }
 
-        _items.Add(new Item { label = "退出游戏", note = "", scene = null, quit = true });
+        _items.Add(new Item { label = "退出游戏", note = "", right = "", scene = null, quit = true });
+    }
+
+    static string SubjectRight(string key)
+    {
+        int best = Km2Records.SubjectBest(key);
+        return best > 0 ? best + " 分" : "未练";
     }
 
     int _sel = 1;          // 默认停在「开始考试」上
@@ -70,65 +87,6 @@ public class GameMenu : MonoBehaviour
     int _fadeFrames;
     string _pendingScene;
     float _stickLatch;
-
-    static readonly Dictionary<Color, Texture2D> TexCache = new Dictionary<Color, Texture2D>();
-
-    static Texture2D Tex(Color c)
-    {
-        Texture2D t;
-        if (TexCache.TryGetValue(c, out t) && t != null) return t;
-        t = new Texture2D(4, 4, TextureFormat.RGBA32, false);
-        var px = new Color32[16];
-        for (int i = 0; i < px.Length; i++) px[i] = c;
-        t.SetPixels32(px);
-        t.Apply();
-        t.hideFlags = HideFlags.HideAndDontSave;
-        TexCache[c] = t;
-        return t;
-    }
-
-    static readonly Color Bg = new Color(0.055f, 0.063f, 0.075f, 1f);
-    static readonly Color BgDeep = new Color(0.035f, 0.041f, 0.050f, 1f);
-    static readonly Color Ink = new Color(0.93f, 0.94f, 0.95f, 1f);
-    static readonly Color Muted = new Color(0.55f, 0.58f, 0.62f, 1f);
-    static readonly Color Amber = new Color(0.91f, 0.70f, 0.24f, 1f);
-    static readonly Color Panel = new Color(0.085f, 0.095f, 0.111f, 1f);
-    static readonly Color PanelLine = new Color(0.16f, 0.18f, 0.21f, 1f);
-    static readonly Color Btn = new Color(0.098f, 0.11f, 0.128f, 1f);
-    static readonly Color BtnHot = new Color(0.16f, 0.18f, 0.21f, 1f);
-
-    static GUIStyle _title, _sub, _kicker, _btn, _btnNote, _panelText, _panelHead, _foot, _num;
-
-    static GUIStyle MakeStyle(int size, Color color, bool bold, TextAnchor anchor)
-    {
-        var s = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = size,
-            alignment = anchor,
-            richText = false,
-            clipping = TextClipping.Overflow,
-            wordWrap = false
-        };
-        s.normal.textColor = color;
-        if (bold) s.fontStyle = FontStyle.Bold;
-        return s;
-    }
-
-    void BuildStyles()
-    {
-        if (_title != null) return;
-        float k = Mathf.Max(0.7f, Screen.height / 900f);   // 以 900 高为基准缩放
-
-        _kicker = MakeStyle(Mathf.RoundToInt(15 * k), Muted, false, TextAnchor.MiddleLeft);
-        _title = MakeStyle(Mathf.RoundToInt(60 * k), Ink, true, TextAnchor.MiddleLeft);
-        _sub = MakeStyle(Mathf.RoundToInt(24 * k), Amber, false, TextAnchor.MiddleLeft);
-        _btn = MakeStyle(Mathf.RoundToInt(24 * k), Ink, true, TextAnchor.MiddleLeft);
-        _btnNote = MakeStyle(Mathf.RoundToInt(15 * k), Muted, false, TextAnchor.MiddleRight);
-        _panelHead = MakeStyle(Mathf.RoundToInt(18 * k), Amber, true, TextAnchor.MiddleLeft);
-        _panelText = MakeStyle(Mathf.RoundToInt(16 * k), Ink, false, TextAnchor.UpperLeft);
-        _foot = MakeStyle(Mathf.RoundToInt(13 * k), Muted, false, TextAnchor.MiddleLeft);
-        _num = MakeStyle(Mathf.RoundToInt(15 * k), Muted, true, TextAnchor.MiddleCenter);
-    }
 
     void Awake()
     {
@@ -209,134 +167,204 @@ public class GameMenu : MonoBehaviour
         _fadeFrames = 0;
     }
 
+    // ---------------- 界面 ----------------
+
     void OnGUI()
     {
-        BuildStyles();
+        UiKit.Begin();
+        float vw = UiKit.VW, vh = UiKit.VH;
 
-        float W = Screen.width, H = Screen.height;
-        GUI.DrawTexture(new Rect(0, 0, W, H), Tex(Bg));
-        GUI.DrawTexture(new Rect(0, 0, W, H * 0.34f), Tex(BgDeep));
+        // ---- 背景：深墨底 + 两处柔光，避免整屏死黑 ----
+        UiKit.Grad(new Rect(0f, 0f, vw, vh), UiKit.Hex("131C27"), UiKit.Hex("070B10"));
+        UiKit.Glow(new Rect(vw * 0.50f, -vh * 0.46f, vh * 1.40f, vh * 1.40f),
+                   new Color(0.12f, 0.36f, 0.54f, 0.30f));
+        UiKit.Glow(new Rect(-vh * 0.35f, vh * 0.52f, vh * 0.95f, vh * 0.95f),
+                   new Color(0.92f, 0.46f, 0.18f, 0.10f));
 
-        float pad = W * 0.062f;
-        float leftW = W * 0.40f;
+        // ---- 三栏布局：指示牌 + 考试进度 + 科目清单，整块在屏幕里居中 ----
+        const float signW = 420f, opsW = 420f, listW = 520f, gap = 24f, progressW = 300f;
+        const float opsH = 330f;
+        bool showProgress = vw >= 1400f;
+        float contentW = signW + gap + (showProgress ? progressW + gap : 80f) + listW;
+        float leftX = Mathf.Max(40f, (vw - contentW) * 0.5f);
+        float rightX = leftX + contentW - listW;
 
-        // ---- 左栏：标题 ----
-        GUI.Label(new Rect(pad, H * 0.085f, leftW, H * 0.03f), "MET4332K · 互动游戏开发专题 · 自定义控制器", _kicker);
-        GUI.Label(new Rect(pad, H * 0.125f, leftW, H * 0.09f), "《科目二》", _title);
-        GUI.Label(new Rect(pad, H * 0.222f, leftW, H * 0.04f), "自定义控制器 · 考场模拟", _sub);
-
-        GUI.DrawTexture(new Rect(pad, H * 0.283f, W * 0.052f, 4f), Tex(Amber));
-
-        // 本地成绩摘要（PlayerPrefs：最高分 / 挑战解锁）
-        GUI.Label(new Rect(pad, H * 0.300f, leftW, H * 0.026f), Km2Records.Summary(), _foot);
-
-        // ---- 左栏：菜单项 ----
-        float top = H * 0.335f;
-        float gap = H * 0.0115f;
-        float avail = H * 0.885f - top;
+        float gapY = 8f;
         int n = Mathf.Max(1, _items.Count);
-        float bh = Mathf.Min(H * 0.068f, (avail - (n - 1) * gap) / n);
+        float bh = 68f;
+        float listH = n * (bh + gapY) + 28f;
+        float leftH = 236f + 62f + opsH;
+        float contentH = Mathf.Max(leftH, listH);
+        float top = Mathf.Max(32f, (vh - contentH) * 0.5f);
 
+        // ================= 左栏：指示牌 =================
+        Rect sign = new Rect(leftX, top, signW, 236f);
+        UiKit.Shadow(sign, 14, 0.60f);
+        UiKit.Round(sign, UiKit.SignBlue, 14);
+        UiKit.Round(new Rect(sign.x + 7f, sign.y + 7f, sign.width - 14f, sign.height - 14f), Color.white, 10);
+        UiKit.Round(new Rect(sign.x + 10f, sign.y + 10f, sign.width - 20f, sign.height - 20f), UiKit.SignBlue, 9);
+
+        UiKit.Label(new Rect(sign.x, sign.y + 44f, sign.width, 72f), "科目二",
+                    UiKit.T8, Color.white, TextAnchor.MiddleCenter, true);
+        UiKit.Label(new Rect(sign.x, sign.y + 120f, sign.width, 28f), "自定义控制器 · 考场模拟",
+                    UiKit.T4, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleCenter);
+        UiKit.Label(new Rect(sign.x + 20f, sign.y + 156f, sign.width - 40f, 24f),
+                    "倒车入库 · 侧方停车 · 半坡定点 · 直角转弯 · 曲线",
+                    UiKit.T3, new Color(1f, 1f, 1f, 0.62f), TextAnchor.MiddleCenter);
+
+        // ---- 左栏：操作提示 ----
+        float summaryY = sign.yMax + 16f;
+        UiKit.Dash(new Rect(leftX, summaryY, signW, 2f), new Color(1f, 1f, 1f, 0.14f));
+        UiKit.Label(new Rect(leftX, summaryY + 10f, signW, 24f), Km2Records.Summary(),
+                    UiKit.T3, new Color(1f, 1f, 1f, 0.58f));
+
+        Rect ops = new Rect(leftX, summaryY + 46f, opsW, opsH);
+        UiKit.Card(ops, UiKit.Paper, UiKit.R, 0.22f);
+
+        float ox = ops.x + 22f, oy = ops.y + 18f, ow = ops.width - 44f;
+        UiKit.Label(new Rect(ox, oy, ow, 24f), "操作提示", UiKit.T4, UiKit.InkMid, TextAnchor.MiddleLeft, true);
+        UiKit.Dash(new Rect(ox, oy + 32f, ow, 2f), UiKit.Hair, 8f, 6f);
+
+        float rowY = ops.y + 64f;
+        const float rowH = 36f;
+
+        UiKit.Label(new Rect(ox, rowY, 56f, rowH), "摇杆", UiKit.T4, UiKit.InkSoft);
+        UiKit.Label(new Rect(ox + 62f, rowY, ow - 62f, rowH), "推 油门 · 拉 刹车 · 左右 方向", UiKit.T4, UiKit.Ink);
+        rowY += rowH;
+
+        string[][] btns =
+        {
+            new[] { "绿键", "前进挡（1 挡）" },
+            new[] { "红键", "倒挡（R 挡）" },
+            new[] { "黄键", "手刹" },
+            new[] { "蓝键", "切换视角" },
+        };
+        Color[] cols = { UiKit.BtnGreen, UiKit.BtnRed, UiKit.BtnYellow, UiKit.BtnBlue };
+        for (int i = 0; i < btns.Length; i++)
+        {
+            UiKit.PillDot(new Rect(ox, rowY + 5f, 92f, 28f), cols[i], btns[i][0], UiKit.PaperSunk, UiKit.Ink, UiKit.T3);
+            UiKit.Label(new Rect(ox + 102f, rowY, ow - 102f, rowH), btns[i][1], UiKit.T4, UiKit.Ink);
+            rowY += rowH;
+        }
+
+        UiKit.Label(new Rect(ox, rowY, 56f, rowH), "键盘", UiKit.T4, UiKit.InkSoft);
+        UiKit.Label(new Rect(ox + 62f, rowY - 2f, ow - 62f, 22f), "W / S 油门刹车 · A / D 方向", UiKit.T3, UiKit.Ink);
+        UiKit.Label(new Rect(ox + 62f, rowY + 20f, ow - 62f, 22f), "E 前进 · R 倒挡 · 空格 手刹 · Q 视角", UiKit.T3, UiKit.InkMid);
+
+        UiKit.Label(new Rect(ox, ops.yMax - 36f, ow, 20f),
+                    "手柄 绿+红 长按 = 练习选关", UiKit.T2, UiKit.InkSoft);
+
+        // ================= 中栏：专项达标进度 =================
+        if (showProgress)
+            DrawProgressCard(new Rect(leftX + signW + gap, top, progressW, leftH));
+
+        // ================= 右栏：科目清单 =================
         for (int i = 0; i < _items.Count; i++)
         {
             var it = _items[i];
-            var r = new Rect(pad, top + i * (bh + gap), leftW, bh);
+            var r = new Rect(rightX, top + i * (bh + gapY), listW, bh);
             bool hover = r.Contains(Event.current.mousePosition);
             if (hover && _sel != i) _sel = i;
 
             bool hot = _sel == i;
-            bool locked = it.locked;
-
-            Color bg;
-            if (locked) bg = hot ? new Color(0.14f, 0.15f, 0.17f, 1f) : new Color(0.09f, 0.10f, 0.115f, 1f);
-            else if (it.primary) bg = hot ? new Color(0.98f, 0.78f, 0.34f) : Amber;
-            else bg = hot ? BtnHot : Btn;
-
-            Color fg;
-            if (locked) fg = new Color(0.52f, 0.55f, 0.60f);
-            else if (it.primary) fg = new Color(0.09f, 0.10f, 0.12f);
-            else fg = Ink;
-
-            GUI.DrawTexture(r, Tex(bg));
-            if (!it.primary || locked)
-                GUI.DrawTexture(new Rect(r.x, r.y, 4f, r.height),
-                    Tex(locked ? new Color(0.28f, 0.30f, 0.34f) : (hot ? Amber : PanelLine)));
-
-            var labelStyle = _btn;
-            var old = labelStyle.normal.textColor;
-            labelStyle.normal.textColor = fg;
-            GUI.Label(new Rect(r.x + 22f, r.y, r.width - 44f, r.height), it.label, labelStyle);
-            labelStyle.normal.textColor = old;
-
-            if (!string.IsNullOrEmpty(it.note))
-            {
-                var ns = _btnNote;
-                var oldN = ns.normal.textColor;
-                ns.normal.textColor = locked ? new Color(0.58f, 0.60f, 0.64f)
-                                    : (it.primary ? new Color(0.25f, 0.22f, 0.12f) : Muted);
-                GUI.Label(new Rect(r.x + 22f, r.y, r.width - 44f, r.height), it.note, ns);
-                ns.normal.textColor = oldN;
-            }
-
-            if (hot && Event.current.type == EventType.MouseDown && hover)
+            if (UiKit.Row(r, it.label, it.note, hot, it.primary, it.locked, (i + 1).ToString("00"), it.right))
             {
                 Activate(i);
                 Event.current.Use();
             }
         }
 
-        // ---- 右栏：操作提示 ----
-        float px = W * 0.475f, py = H * 0.335f, pw = W * 0.475f, ph = H * 0.50f;
-        GUI.DrawTexture(new Rect(px, py, pw, ph), Tex(Panel));
-        GUI.DrawTexture(new Rect(px, py, pw, 2f), Tex(Amber));
+        UiKit.Label(new Rect(rightX, top + n * (bh + gapY) + 4f, listW, 22f),
+                    "↑ ↓ / 摇杆 选择     回车 / 绿键 确认", UiKit.T2, new Color(1f, 1f, 1f, 0.42f),
+                    TextAnchor.MiddleCenter);
 
-        float tx = px + 26f, ty = py + 22f;
-        GUI.Label(new Rect(tx, ty, pw - 52f, 26f), "操作提示", _panelHead);
-        ty += 38f;
+        // ================= 页脚 =================
+        UiKit.Dash(new Rect(leftX, vh - 30f, contentW, 1f), new Color(1f, 1f, 1f, 0.10f));
+        UiKit.Label(new Rect(rightX + listW - 300f, vh - 22f, 300f, 20f), "2026 年 12 月　v1.0",
+                    UiKit.T2, new Color(1f, 1f, 1f, 0.34f), TextAnchor.MiddleRight);
 
-        string[] lines =
-        {
-            "摇杆　　推 = 油门　　拉 = 刹车",
-            "绿键　　前进挡（1 挡）",
-            "红键　　倒挡（R 挡）",
-            "黄键　　手刹（锁定）",
-            "蓝键　　切换视角",
-            "键盘　　W / S 油门刹车，A / D 方向",
-            "　　　　R 倒挡，1 前进挡，空格 手刹，Q 视角",
-            "　　",
-            "菜单　　↑ ↓ 选择　　回车 / 绿键 确认",
-            "场内　　Esc 暂停　（继续 / 重开 / 回菜单）",
-            "　　　　长按绿键 1.2 秒 也能暂停"
-        };
-        for (int i = 0; i < lines.Length; i++)
-            GUI.Label(new Rect(tx, ty + i * 26f, pw - 52f, 26f), lines[i], _panelText);
-
-        // ---- 底部 ----
-        GUI.DrawTexture(new Rect(0, H - H * 0.075f, W, 1f), Tex(PanelLine));
-        GUI.Label(new Rect(pad, H - H * 0.062f, W * 0.7f, H * 0.04f),
-            "丁晓铭 250433319　·　赵祉寒 250441774　·　陈屹航 250446063　·　方杉泰 250444229", _foot);
-        GUI.Label(new Rect(W - pad - 260f, H - H * 0.062f, 260f, H * 0.04f),
-            "2026 年 12 月　v1.0", MakeStyle(Mathf.RoundToInt(13 * Mathf.Max(0.7f, Screen.height / 900f)), Muted, false, TextAnchor.MiddleRight));
-
-        // 一句话提示（点未解锁的「开始考试」时出现）
+        // ================= 提示与转场 =================
         if (!string.IsNullOrEmpty(_toast) && Time.unscaledTime < _toastUntil)
         {
-            float tw = Mathf.Min(W * 0.6f, 620f);
-            float th = Mathf.Max(34f, H * 0.05f);
-            Rect box = new Rect((W - tw) * 0.5f, H - H * 0.075f - th - 12f, tw, th);
-            GUI.DrawTexture(box, Tex(new Color(0.09f, 0.10f, 0.12f, 0.95f)));
-            GUI.DrawTexture(new Rect(box.x, box.y, 4f, box.height), Tex(Amber));
-            GUI.Label(new Rect(box.x + 14f, box.y, box.width - 24f, box.height), _toast,
-                MakeStyle(Mathf.RoundToInt(15 * Mathf.Max(0.7f, Screen.height / 900f)), Ink, false, TextAnchor.MiddleLeft));
+            int size = UiKit.T4;
+            float textW = UiKit.Width(_toast, size);
+            float tw = Mathf.Min(textW + 64f, vw - 80f);
+            float th = 58f;
+            Rect box = new Rect((vw - tw) * 0.5f, vh - 180f, tw, th);
+            UiKit.Card(box, UiKit.Paper, UiKit.R, 0.30f);
+            UiKit.Round(new Rect(box.x, box.y + 12f, 4f, th - 24f), UiKit.Warn, 2);
+            UiKit.Label(new Rect(box.x + 22f, box.y, tw - 40f, th), _toast, size, UiKit.Ink, TextAnchor.MiddleLeft, false);
         }
 
-        // 转场遮罩
         if (!string.IsNullOrEmpty(_pendingScene))
         {
             float a = Mathf.Clamp01(_fadeFrames / 6f);
-            var c = BgDeep;
-            c.a = a;
-            GUI.DrawTexture(new Rect(0, 0, W, H), Tex(c));
+            UiKit.Fill(new Rect(0f, 0f, vw, vh), new Color(0.03f, 0.05f, 0.07f, a));
         }
+    }
+
+    /// <summary>中间栏：五项专项的达标进度 + 正式考试 / 挑战模式状态。</summary>
+    void DrawProgressCard(Rect card)
+    {
+        UiKit.Card(card, UiKit.Paper, 14, 0.22f);
+
+        // 蓝色头部：覆盖整张卡的顶边，先画圆角顶，再用方角补齐，避免顶部露出一条白边
+        Rect hdr = new Rect(card.x - 1f, card.y - 1f, card.width + 2f, 58f);
+        UiKit.Round(new Rect(hdr.x, hdr.y, hdr.width, 32f), UiKit.SignBlue, 15);
+        UiKit.Fill(new Rect(hdr.x, hdr.y + 16f, hdr.width, hdr.height - 16f), UiKit.SignBlue);
+
+        float x = card.x + 22f, w = card.width - 44f;
+        UiKit.Label(new Rect(x, card.y + 8f, w, 30f), "考试进度",
+                    UiKit.T5, Color.white, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(x, card.y + 34f, w, 18f), "五项专项 · 每项 80 分达标",
+                    UiKit.T2, new Color(1f, 1f, 1f, 0.82f));
+
+        int passed = Km2Records.SubjectsPassed();
+        float y = card.y + 74f;
+
+        UiKit.Bar(new Rect(x, y, w, 8f), passed / (float)Km2Records.SubjectKeys.Length, UiKit.SignBlue, UiKit.PaperSunk);
+        y += 24f;
+
+        for (int i = 0; i < Km2Records.SubjectKeys.Length; i++)
+        {
+            int best = Km2Records.SubjectBest(Km2Records.SubjectKeys[i]);
+            bool ok = best >= Km2Records.SubjectPassScore;
+            Color c = ok ? UiKit.Pass : (best > 0 ? UiKit.Warn : UiKit.Hair);
+
+            UiKit.Dot(new Rect(x, y + 20f, 10f, 10f), c);
+            UiKit.Label(new Rect(x + 20f, y, w - 100f, 42f),
+                        Km2Records.SubjectNames[i], UiKit.T4, ok ? UiKit.Ink : UiKit.InkMid);
+            UiKit.Label(new Rect(x + w - 90f, y, 90f, 42f),
+                        ok ? best + " 分" : (best > 0 ? best + " 分" : "未练"),
+                        UiKit.T3, c, TextAnchor.MiddleRight, true);
+            y += 60f;
+        }
+
+        UiKit.Dash(new Rect(x, y + 2f, w, 1f), UiKit.Hair, 8f, 6f);
+        y += 18f;
+
+        bool unlocked = Km2Records.AllSubjectsPassed;
+        UiKit.Label(new Rect(x, y, 110f, 26f), "正式考试", UiKit.T3, UiKit.InkSoft);
+        UiKit.Label(new Rect(x + 110f, y, w - 110f, 26f),
+                    unlocked ? "已解锁" : (passed + "/5 达标"),
+                    UiKit.T3, unlocked ? UiKit.Pass : UiKit.Fail, TextAnchor.MiddleRight, true);
+        y += 36f;
+
+        UiKit.Label(new Rect(x, y, 110f, 26f), "挑战模式", UiKit.T3, UiKit.InkSoft);
+        string challenge = Km2Records.ChallengeUnlocked
+            ? (Km2Records.BestChallenge > 0 ? "最高 " + Km2Records.BestChallenge + " 分" : "已解锁")
+            : "考试通过后解锁";
+        UiKit.Label(new Rect(x + 110f, y, w - 110f, 26f),
+                    challenge, UiKit.T3,
+                    Km2Records.ChallengeUnlocked ? UiKit.Pass : UiKit.InkSoft,
+                    TextAnchor.MiddleRight, Km2Records.ChallengeUnlocked);
+
+        // 底部大数字，把中栏下半段填满
+        y += 46f;
+        UiKit.Label(new Rect(x, y, w, 20f), "已达标", UiKit.T2, UiKit.InkSoft);
+        UiKit.Label(new Rect(x, y + 18f, w, 54f), passed + " / " + Km2Records.SubjectKeys.Length,
+                    UiKit.T7, UiKit.SignBlue, TextAnchor.MiddleLeft, true);
+
+        UiKit.Label(new Rect(x, card.yMax - 34f, w, 20f), "成绩保存在本机", UiKit.T2, UiKit.InkSoft);
     }
 }

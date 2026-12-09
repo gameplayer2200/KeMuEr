@@ -12,7 +12,7 @@ using UnityEngine;
 ///
 /// 语音走队列：一条播完（留一点间隙）再播下一条，跨流程的播报不会互相打断。
 /// </summary>
-[DefaultExecutionOrder(-200)]
+[DefaultExecutionOrder(200)]
 public class AudioDirector : MonoBehaviour
 {
     public static AudioDirector Instance { get; private set; }
@@ -285,6 +285,8 @@ public class AudioDirector : MonoBehaviour
     // ---------------- 字幕 ----------------
 
     GUIStyle _subStyle;
+    GUIStyle _subCardStyle;
+    Texture2D _subRound;
 
     void OnGUI()
     {
@@ -296,21 +298,66 @@ public class AudioDirector : MonoBehaviour
         if (_subStyle == null)
         {
             _subStyle = new GUIStyle(GUI.skin.label);
-            _subStyle.fontSize = 19;
+            _subStyle.fontSize = 22;
+            _subStyle.fontStyle = FontStyle.Bold;
             _subStyle.alignment = TextAnchor.MiddleCenter;
             _subStyle.wordWrap = false;
-            _subStyle.normal.textColor = new Color(1f, 0.97f, 0.88f);
+            _subStyle.normal.textColor = new Color(0.09f, 0.13f, 0.18f, 1f);
+            _subRound = MakeRound(28, 14);
+            _subCardStyle = RoundStyle(_subRound, 14);
         }
 
         var content = new GUIContent(text);
-        float w = Mathf.Min(Screen.width - 40f, _subStyle.CalcSize(content).x + 36f);
-        var rect = new Rect((Screen.width - w) * 0.5f, Screen.height - 74f, w, 34f);
+        float w = Mathf.Min(Screen.width - 80f, _subStyle.CalcSize(content).x + 72f);
+        const float h = 44f;
+        var rect = new Rect((Screen.width - w) * 0.5f, Screen.height - h - 22f, w, h);
 
-        var old = GUI.color;
-        GUI.color = new Color(0.03f, 0.04f, 0.06f, 0.66f);
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = old;
+        // 纸白胶囊 + 左侧标线蓝，和考场 HUD 同一套语言；画在最上层，保证不被其它面板挡住
+        GUI.color = new Color(0.02f, 0.04f, 0.07f, 0.35f);
+        GUI.Box(new Rect(rect.x, rect.y + 4f, rect.width, rect.height), GUIContent.none, _subCardStyle);
+        GUI.color = Color.white;
+        GUI.Box(rect, GUIContent.none, _subCardStyle);
+        GUI.color = new Color(0.04f, 0.29f, 0.48f, 1f);
+        GUI.DrawTexture(new Rect(rect.x + 16f, rect.y + 12f, 4f, rect.height - 24f), Texture2D.whiteTexture);
+        GUI.color = Color.white;
 
-        GUI.Label(rect, text, _subStyle);
+        GUI.Label(new Rect(rect.x + 28f, rect.y, rect.width - 44f, rect.height), text, _subStyle);
+    }
+
+    static GUIStyle RoundStyle(Texture2D tex, int border)
+    {
+        var s = new GUIStyle
+        {
+            border = new RectOffset(border, border, border, border),
+            stretchWidth = true,
+            stretchHeight = true
+        };
+        s.normal.background = tex;
+        return s;
+    }
+
+    static Texture2D MakeRound(int size, int radius)
+    {
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.hideFlags = HideFlags.HideAndDontSave;
+
+        var px = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float cx = Mathf.Clamp(x, radius, size - 1 - radius);
+                float cy = Mathf.Clamp(y, radius, size - 1 - radius);
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx + 0.5f, cy + 0.5f));
+                float a = Mathf.Clamp01(radius + 0.5f - d);
+                px[y * size + x] = new Color(0.98f, 0.97f, 0.94f, a);
+            }
+        }
+
+        tex.SetPixels(px);
+        tex.Apply();
+        return tex;
     }
 }

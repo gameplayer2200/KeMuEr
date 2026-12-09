@@ -519,10 +519,16 @@ public class Km2RouteDirector : MonoBehaviour
         RestoreDriving();
         ExamActive = true;
         RefreshStopMarkers();
-        ShowToast(practiceMode
-            ? "练习开始：1 倒车入库（绿+红长按选关）"
-            : "科目二开始：1 倒车入库");
-        AudioDirector.Say(VoiceLines.Km2Start);
+
+        string first = (stages != null && stages.Length > 0)
+            ? (stages[0].number + " " + stages[0].title)
+            : "";
+        string prefix = trainingMode ? "训练开始：" : (practiceMode ? "练习开始：" : "科目二开始：");
+        string suffix = practiceMode ? "（绿+红长按选关）" : "";
+        ShowToast(prefix + first + suffix);
+
+        // 训练场景从任意专项开始，不再播「第一项，倒车入库」这句总开场
+        if (!trainingMode) AudioDirector.Say(VoiceLines.Km2Start);
         if (stages != null && stages.Length > 0) AudioDirector.Say(VoiceLines.StageKey(stages[0].number));
     }
 
@@ -1170,72 +1176,95 @@ public class Km2RouteDirector : MonoBehaviour
     }
 
     // ---------------- HUD ----------------
+    //
+    // 全部界面从 UiKit 的令牌取值：纸白卡片 + 指示牌蓝标条 + 锥桶橙主操作。
+    // 层级只用「有没有蓝标条」和字号差来表达，不再靠一堆不同的透明度区分。
 
-    GUIStyle _title, _body, _small, _big;
-
-    void EnsureStyles()
-    {
-        if (_title != null) return;
-        _title = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold };
-        _title.normal.textColor = new Color(1f, 0.93f, 0.82f);
-        _body = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
-        _body.normal.textColor = Color.white;
-        _small = new GUIStyle(GUI.skin.label) { fontSize = 15 };
-        _small.normal.textColor = new Color(0.85f, 0.88f, 0.92f);
-        _big = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold };
-        _big.normal.textColor = new Color(0.55f, 1f, 0.55f);
-    }
+    static bool Hot(Rect r) { return r.Contains(Event.current.mousePosition); }
 
     void OnGUI()
     {
-        // 按窗口高度整体缩放 HUD：1280×720 以下不再挤成一团
-        _hs = Mathf.Clamp(Screen.height / 900f, 0.62f, 1.35f);
-        _vw = Screen.width / _hs;
-        _vh = Screen.height / _hs;
-        GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(_hs, _hs, 1f));
+        UiKit.Begin();
+        _hs = UiKit.K;
+        _vw = UiKit.VW;
+        _vh = UiKit.VH;
 
         if (_choice) { DrawChoicePanel(); return; }
         if (_freeRoam) { DrawFreeRoamBanner(); return; }
         if (!_active && !_finished) return;
-        EnsureStyles();
 
-        if (_ended)
-        {
-            DrawFinishScreen();
-            return;
-        }
+        if (_ended) { DrawFinishScreen(); return; }
 
         if (_finished)
         {
-            var s = new GUIStyle(_big) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(0f, _vh * 0.3f, _vw, 60f), "科目二路线完成", s);
+            DrawCenterBanner("科目二路线完成", "五项都跑完了，成绩已经记下。", UiKit.Pass);
             return;
         }
 
         var stage = stages[Mathf.Min(_stage, stages.Length - 1)];
 
-        // 顶部任务卡：和第一关同一位置、同一尺寸（第一关此时已经不画了）
-        float cardW = Mathf.Min(620f, _vw - 48f);
-        float cardH = 152f;
-        Rect card = new Rect(24f, 24f, cardW, cardH);
-        DrawPanel(card, new Color(0.04f, 0.05f, 0.07f, 0.80f));
+        DrawTaskCard(stage);
+        DrawDashboard(stage);
+        DrawStateStrip(stage);
+        DrawKeyLegend();
+
+        if (Time.time < _toastUntil && !string.IsNullOrEmpty(_toast))
+            DrawToast(_toast, _toastBad);
+    }
+
+    // ---------------- 任务卡 ----------------
+
+    void DrawTaskCard(Km2Stage stage)
+    {
+        // 右边要给仪表留位：窄窗口下任务卡自动收窄，避免两块面板叠在一起
+        float w = Mathf.Min(540f, _vw - 24f - 300f);
+        float h = 196f;
+        Rect card = new Rect(24f, 24f, w, h);
+
+        UiKit.Card(card, UiKit.Paper, UiKit.R, 0.26f);
+        UiKit.Round(new Rect(card.x, card.y, w, 6f), UiKit.SignBlue, 3);
+        UiKit.Round(new Rect(card.x, card.y, w, 14f), UiKit.SignBlue, 6);
 
         string mode = string.IsNullOrEmpty(modeLabel)
             ? (practiceMode ? "练习" : (IsChallenge ? "挑战" : "科目二"))
             : modeLabel;
-        // 只有一个科目的场景（专项训练）不重复念编号
-        // 进度用「第几项 / 共几项」；科目号只在和进度不一致时才显示（练习场剔掉前两科后会不一样）
-        string stageNo = stage.number == _stage + 1 ? "" : ("科目 " + stage.number + "   ");
-        string header = stages.Length == 1
-            ? string.Format("{0} · {1}", mode, stage.title)
-            : string.Format("{0} · {1}/{2}   {3}{4}", mode, _stage + 1, stages.Length, stageNo, stage.title);
-        if (stage.points != null && stage.points.Length > 0)
-            header += string.Format("   {0}/{1}", Mathf.Min(_point + 1, stage.points.Length), stage.points.Length);
 
-        GUI.Label(new Rect(card.x + 18f, card.y + 10f, card.width - 36f, 32f), header, _title);
-        GUI.Label(new Rect(card.x + 18f, card.y + 50f, card.width - 36f, 92f), stage.instruction, _body);
+        float px = card.x + 20f;
 
-        // 目标距离（库位科目在最后一点改成显示「离库边还有多少余量」）
+        float mw = UiKit.Width(mode, UiKit.T2, true) + 26f;
+        UiKit.Pill(new Rect(px, card.y + 20f, mw, 24f), mode, UiKit.SignBlue, Color.white, UiKit.T2);
+
+        string prog = stages.Length > 1
+            ? string.Format("第 {0} / {1} 项", _stage + 1, stages.Length)
+            : "专项训练";
+        UiKit.Label(new Rect(card.x + w - 160f, card.y + 20f, 140f, 24f), prog,
+                    UiKit.T2, UiKit.InkSoft, TextAnchor.MiddleRight);
+
+        UiKit.Label(new Rect(px + mw + 12f, card.y + 18f, w - mw - 170f, 28f), stage.title,
+                    UiKit.T5, UiKit.Ink, TextAnchor.MiddleLeft, true);
+
+        // 说明文字用整卡宽度，T4 也不会被右侧读数挤成多行
+        UiKit.Label(new Rect(px, card.y + 58f, w - 40f, 76f), stage.instruction,
+                    UiKit.T4, UiKit.InkMid, TextAnchor.UpperLeft, false, true);
+
+        UiKit.Dash(new Rect(px, card.y + 144f, w - 40f, 2f), UiKit.Hair, 8f, 6f);
+
+        string foot = "用时 " + FormatTime(ElapsedSeconds);
+        if (stage.timeLimitSeconds > 0f)
+            foot += "　·　限时 " + Mathf.RoundToInt(stage.timeLimitSeconds) + " 秒";
+        UiKit.Label(new Rect(px, card.y + 154f, 250f, 22f), foot, UiKit.T2, UiKit.InkSoft);
+
+        // 距离读数压缩成一行放右下角，把说明区让出来
+        DrawDistanceInline(new Rect(card.x + w - 250f, card.y + 152f, 230f, 26f), stage);
+    }
+
+    /// <summary>距离读数：库位科目看余量，坡道看定点偏差，其余看离目标点多远（单行紧凑版）。</summary>
+    void DrawDistanceInline(Rect r, Km2Stage stage)
+    {
+        string label = "目标";
+        string value = "—";
+        bool bad = false;
+
         if (stage.points != null && stage.points.Length > 0)
         {
             var target = stage.points[Mathf.Min(_point, stage.points.Length - 1)];
@@ -1243,219 +1272,254 @@ public class Km2RouteDirector : MonoBehaviour
             {
                 Vector3 p = car.transform.position;
                 float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.position.x, target.position.z));
-                Rect dist = new Rect(_vw * 0.5f - 120f, 24f, 240f, 52f);
-                DrawPanel(dist, new Color(0.04f, 0.05f, 0.07f, 0.62f));
 
-                string distText;
                 if (stage.bayPointIndex >= 0 && _point == stage.bayPointIndex)
                 {
                     float m = _bay.minMargin;
-                    distText = m >= 0f
-                        ? "离库边  " + m.ToString("0.00") + " m"
-                        : "已越界  " + Mathf.Abs(m).ToString("0.00") + " m";
+                    bad = m < 0f;
+                    label = bad ? "已越界" : "离库边";
+                    value = Mathf.Abs(m).ToString("0.00") + " m";
                 }
                 else if (stage.requireStopAtPoint && _point == stage.stopPointIndex)
                 {
-                    distText = "停车线  " + Mathf.RoundToInt(Mathf.Abs(_slopeFrontOffset) * 100f) + " cm";
+                    float cm = Mathf.Abs(_slopeFrontOffset) * 100f;
+                    bad = cm > stage.stopFrontOk * 100f;
+                    label = "定点偏差";
+                    value = Mathf.RoundToInt(cm) + " cm";
                 }
                 else
                 {
                     bool needStop = _point >= stage.points.Length - 1 && stage.requireStopAtEnd;
-                    distText = (needStop ? "停车点  " : "目标  ") + Mathf.RoundToInt(d) + " m";
+                    label = needStop ? "停车点" : "目标";
+                    value = Mathf.RoundToInt(d) + " m";
                 }
-
-                GUI.Label(new Rect(dist.x + 12f, dist.y + 8f, 220f, 34f), distText, _body);
             }
         }
 
-        // ---- 库位状态灯：倒车入库 / 侧方停车专用 ----
-        // 四条规则逐条亮灯，绿的表示已满足。玩家靠它知道差在哪一条，而不是到点了莫名其妙不过。
+        float lw = UiKit.Width(label, UiKit.T2);
+        UiKit.Label(new Rect(r.x, r.y, lw + 4f, r.height), label, UiKit.T2, UiKit.InkSoft);
+        UiKit.Label(new Rect(r.x + lw + 8f, r.y - 2f, r.width - lw - 8f, r.height), value,
+                    UiKit.T5, bad ? UiKit.Fail : UiKit.Ink, TextAnchor.MiddleRight, true);
+    }
+
+    // ---------------- 仪表 ----------------
+
+    void DrawDashboard(Km2Stage stage)
+    {
+        const float w = 264f, h = 212f;
+        Rect d = new Rect(_vw - 24f - w, 24f, w, h);
+        UiKit.Card(d, UiKit.Paper, UiKit.R, 0.26f);
+
+        float x = d.x + 22f, cw = w - 44f;
+
+        UiKit.Label(new Rect(x, d.y + 8f, 150f, 56f), Mathf.RoundToInt(car.SpeedKmh).ToString(),
+                    UiKit.T7, UiKit.Ink, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(x + 96f, d.y + 40f, 90f, 20f), "km/h", UiKit.T3, UiKit.InkSoft);
+
+        string gear = car.Gear == DriveGear.Reverse ? "R 倒挡"
+                    : car.Gear == DriveGear.Neutral ? "N 空挡" : "1 前进挡";
+        Color gearColor = car.Gear == DriveGear.Reverse ? UiKit.Cone
+                        : car.Gear == DriveGear.Neutral ? UiKit.InkSoft : UiKit.SignBlue;
+        UiKit.Pill(new Rect(x, d.y + 72f, 112f, 28f), gear, gearColor, Color.white, UiKit.T3);
+
+        var ci = car.GetComponent<CarInput>();
+        if (ci != null && ci.Handbrake)
+            UiKit.Pill(new Rect(x + 120f, d.y + 72f, 78f, 28f), "手刹", UiKit.Fail, Color.white, UiKit.T3);
+
+        UiKit.Dash(new Rect(x, d.y + 112f, cw, 1f), UiKit.Hair, 7f, 5f);
+
+        Color scoreColor = _score.Failed ? UiKit.Fail
+                         : (_score.Score >= Km2ExamScore.PassScore ? UiKit.Pass : UiKit.Ink);
+        Metric(new Rect(x, d.y + 122f, cw, 26f), "成绩", _score.Score + " 分", scoreColor, true);
+        Metric(new Rect(x, d.y + 154f, cw, 22f), "用时", FormatTime(ElapsedSeconds), UiKit.Ink, false);
+
+        if (stage.timeLimitSeconds > 0f)
+        {
+            float left = Mathf.Max(0f, stage.timeLimitSeconds - _itemTime);
+            Metric(new Rect(x, d.y + 182f, cw, 22f), "剩余", Mathf.RoundToInt(left) + " 秒",
+                   left < 20f ? UiKit.Fail : UiKit.Ink, false);
+        }
+    }
+
+    static void Metric(Rect r, string label, string value, Color valueColor, bool strong)
+    {
+        UiKit.Label(new Rect(r.x, r.y, 76f, r.height), label, UiKit.T3, UiKit.InkSoft);
+        UiKit.Label(new Rect(r.x + 76f, r.y, r.width - 76f, r.height), value,
+                    strong ? UiKit.T5 : UiKit.T3, valueColor, TextAnchor.MiddleRight, strong);
+    }
+
+    // ---------------- 状态灯条 ----------------
+
+    void DrawStateStrip(Km2Stage stage)
+    {
+        float y = 236f;
+        float w = Mathf.Min(580f, _vw - 48f);
+
         if (stage.bayPointIndex >= 0 && _point == stage.bayPointIndex)
         {
-            Rect bay = new Rect(card.x, card.y + cardH + 10f, cardW, 44f);
-            DrawPanel(bay, new Color(0.04f, 0.05f, 0.07f, 0.72f));
-
-            var okStyle = new GUIStyle(_small) { fontSize = 17 };
-            okStyle.normal.textColor = new Color(0.5f, 1f, 0.55f);
-            var badStyle = new GUIStyle(_small) { fontSize = 17 };
-            badStyle.normal.textColor = new Color(1f, 0.55f, 0.45f);
-
-            float x = bay.x + 14f;
-            float y = bay.y + 10f;
-
-            string[] labels = new string[]
+            string[] labels =
             {
-                _bay.cornersInside ? "四角在线内 ✓" : "四角溢出 ✗",
-                _bay.aligned ? "车身摆正 ✓" : ("车身斜 " + Mathf.RoundToInt(_bay.alignErrorDeg) + "° ✗"),
-                _bay.stopped ? "已停稳 ✓" : "还在动 ✗",
-                _bay.reversed ? "倒挡 ✓" : "未挂倒挡 ✗",
+                _bay.cornersInside ? "四角在线内" : "四角溢出",
+                _bay.aligned ? "车身摆正" : ("斜 " + Mathf.RoundToInt(_bay.alignErrorDeg) + "°"),
+                _bay.stopped ? "已停稳" : "还在动",
+                _bay.reversed ? "已挂倒挡" : "未挂倒挡",
             };
-            bool[] state = new bool[]
-            {
-                _bay.cornersInside, _bay.aligned, _bay.stopped, _bay.reversed
-            };
-
-            for (int i = 0; i < labels.Length; i++)
-            {
-                GUI.Label(new Rect(x, y, 130f, 24f), labels[i], state[i] ? okStyle : badStyle);
-                x += 142f;
-            }
+            bool[] state = { _bay.cornersInside, _bay.aligned, _bay.stopped, _bay.reversed };
+            StatusRow(new Rect(24f, y, w, 38f), labels, state, UiKit.T3);
         }
-
-        // ---- 定点停车状态：坡道专用 ----
-        if (stage.requireStopAtPoint && _point == stage.stopPointIndex)
+        else if (stage.requireStopAtPoint && _point == stage.stopPointIndex)
         {
-            Rect slope = new Rect(card.x, card.y + cardH + 10f, cardW, 44f);
-            DrawPanel(slope, new Color(0.04f, 0.05f, 0.07f, 0.72f));
-
-            var okStyle = new GUIStyle(_small) { fontSize = 17 };
-            okStyle.normal.textColor = new Color(0.5f, 1f, 0.55f);
-            var badStyle = new GUIStyle(_small) { fontSize = 17 };
-            badStyle.normal.textColor = new Color(1f, 0.55f, 0.45f);
-
             bool frontOk = Mathf.Abs(_slopeFrontOffset) <= stage.stopFrontOk;
-            bool edgeOkNow = _slopeEdgeDist <= stage.edgeOk;
+            bool edgeOk = _slopeEdgeDist <= stage.edgeOk;
             bool started = _slopeState >= 1;
 
-            GUI.Label(new Rect(slope.x + 14f, slope.y + 10f, 200f, 24f),
+            string[] labels =
+            {
                 "定点偏差 " + Mathf.RoundToInt(Mathf.Abs(_slopeFrontOffset) * 100f) + " cm",
-                frontOk ? okStyle : badStyle);
-            GUI.Label(new Rect(slope.x + 220f, slope.y + 10f, 200f, 24f),
                 "右侧边距 " + Mathf.RoundToInt(_slopeEdgeDist * 100f) + " cm",
-                edgeOkNow ? okStyle : badStyle);
-            GUI.Label(new Rect(slope.x + 426f, slope.y + 10f, 180f, 24f),
-                started ? "已停稳 ✓" : "未停稳 ✗",
-                started ? okStyle : badStyle);
+                started ? "已停稳" : "未停稳",
+            };
+            bool[] state = { frontOk, edgeOk, started };
+            StatusRow(new Rect(24f, y, w, 38f), labels, state, UiKit.T3);
         }
-
-        // ---- 车道余量：直角转弯 / 曲线行驶专用 ----
-        if (stage.lane != null && _laneEntered)
+        else if (stage.lane != null && _laneEntered)
         {
-            Rect lane = new Rect(card.x, card.y + cardH + 10f, 300f, 44f);
-            DrawPanel(lane, new Color(0.04f, 0.05f, 0.07f, 0.72f));
-
-            var okStyle = new GUIStyle(_small) { fontSize = 17 };
-            okStyle.normal.textColor = new Color(0.5f, 1f, 0.55f);
-            var badStyle = new GUIStyle(_small) { fontSize = 17 };
-            badStyle.normal.textColor = new Color(1f, 0.55f, 0.45f);
-
             bool ok = _laneMargin >= 0f;
-            GUI.Label(new Rect(lane.x + 14f, lane.y + 10f, 280f, 24f),
-                ok ? ("离边线 " + Mathf.RoundToInt(_laneMargin * 100f) + " cm")
-                   : ("已压线 " + Mathf.RoundToInt(-_laneMargin * 100f) + " cm"),
-                ok ? okStyle : badStyle);
-        }
-
-        // ---- 右上仪表（速度 + 档位 + 手刹 + 成绩）----
-        // 科目二接管后第一关的 HUD 让位了，这段仪表盘得在这里补上，否则档位显示会消失。
-        if (car != null)
-        {
-            Rect dash = new Rect(_vw - 250f, 24f, 226f, 148f);
-            DrawPanel(dash, new Color(0.04f, 0.05f, 0.07f, 0.75f));
-
-            var speedStyle = new GUIStyle(_title);
-            speedStyle.fontSize = 30;
-            speedStyle.normal.textColor = Color.white;
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 6f, 200f, 36f),
-                Mathf.RoundToInt(car.SpeedKmh) + " km/h", speedStyle);
-
-            string gear = car.Gear == DriveGear.Reverse ? "R 倒挡"
-                        : car.Gear == DriveGear.Neutral ? "N 空挡" : "1 前进挡";
-            var carInput = car.GetComponent<CarInput>();
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 46f, 200f, 24f),
-                gear + (carInput != null && carInput.Handbrake ? "   手刹" : ""), _small);
-
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 74f, 200f, 24f),
-                "用时 " + FormatTime(ElapsedSeconds), _small);
-
-            string scoreLine = "成绩 " + _score.Score + " 分";
-            if (stage.timeLimitSeconds > 0f)
-                scoreLine += "   剩 " + Mathf.Max(0f, stage.timeLimitSeconds - _itemTime).ToString("0") + " 秒";
-            GUI.Label(new Rect(dash.x + 16f, dash.y + 102f, 210f, 24f), scoreLine, _small);
-        }
-
-        DrawKeyLegend();
-
-        if (Time.time < _toastUntil && !string.IsNullOrEmpty(_toast))
-        {
-            var s = new GUIStyle(_body) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
-            if (_toastBad) s.normal.textColor = new Color(1f, 0.45f, 0.4f);
-            GUI.Label(new Rect(0f, _vh * 0.72f, _vw, 40f), _toast, s);
+            string text = ok
+                ? ("离边线 " + Mathf.RoundToInt(_laneMargin * 100f) + " cm")
+                : ("已压线 " + Mathf.RoundToInt(-_laneMargin * 100f) + " cm");
+            StatusRow(new Rect(24f, y, 300f, 38f), new[] { text }, new[] { ok }, UiKit.T3);
         }
     }
 
-    /// <summary>
-    /// <summary>自由练习阶段：回车 / 空格 / 手柄绿键 确认开始科目练习。</summary>
-    bool ConfirmPressed()
+    /// <summary>一排状态胶囊：圆点是灯，绿的满足、红的没满足。文字跟着变色，不靠猜。</summary>
+    static void StatusRow(Rect r, string[] labels, bool[] states, int fontSize)
     {
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) return true;
-        if (Input.GetKeyDown(KeyCode.Space)) return true;
-        CarInput ci = car != null ? car.GetComponent<CarInput>() : null;
-        if (ci == null) return false;
-        int idx = ci.GetButtonIndex(CarAction.Drive);
-        if (idx < 0) return false;
-        return Input.GetKeyDown((KeyCode)((int)KeyCode.JoystickButton0 + idx));
+        float gap = 8f;
+        float pw = (r.width - (labels.Length - 1) * gap) / labels.Length;
+
+        for (int i = 0; i < labels.Length; i++)
+        {
+            Rect p = new Rect(r.x + i * (pw + gap), r.y, pw, r.height);
+            int rad = Mathf.RoundToInt(p.height * 0.5f);
+            Color tint = states[i] ? UiKit.Pass : UiKit.Fail;
+
+            UiKit.Round(new Rect(p.x - 1f, p.y - 1f, p.width + 2f, p.height + 2f), UiKit.Hair, rad + 1);
+            UiKit.Round(p, UiKit.Paper, rad);
+            UiKit.Dot(new Rect(p.x + 12f, p.y + (p.height - 9f) * 0.5f, 9f, 9f), tint);
+            UiKit.Label(new Rect(p.x + 27f, p.y, p.width - 33f, p.height), labels[i],
+                        fontSize, tint, TextAnchor.MiddleLeft, true);
+        }
     }
 
-    /// <summary>教学刚结束时的自由练习面板：告诉玩家可以随便开，以及怎么继续。</summary>
-    void DrawFreeRoamBanner()
-    {
-        EnsureStyles();
-        float w = Mathf.Min(_vw - 60f, 860f);
-        float h = 108f;
-        Rect box = new Rect((_vw - w) * 0.5f, _vh * 0.56f, w, h);
-        DrawPanel(box, new Color(0.05f, 0.06f, 0.08f, 0.88f));
-        DrawPanel(new Rect(box.x, box.y, 5f, h), new Color(0.91f, 0.70f, 0.24f, 1f));
-        GUIStyle head = new GUIStyle(_body);
-        head.fontSize = 23;
-        head.fontStyle = FontStyle.Bold;
-        head.normal.textColor = new Color(0.91f, 0.70f, 0.24f, 1f);
-        GUI.Label(new Rect(box.x + 22f, box.y + 12f, w - 44f, 30f),
-                  "教学结束 · 现在可以随便开", head);
-        GUIStyle small = new GUIStyle(_small);
-        small.fontSize = 15;
-        GUI.Label(new Rect(box.x + 22f, box.y + 46f, w - 44f, 24f),
-                  "先在考场里把油门、方向盘、视角切换都摸熟，不着急开始。", small);
-        GUI.Label(new Rect(box.x + 22f, box.y + 74f, w - 44f, 24f), freeRoamHint, small);
-        DrawKeyLegend();
-    }
+    // ---------------- 左下键位条 ----------------
 
-    /// 左下角常驻键位条：菜单里那条说明玩家一进场景就看不见了，这里按当前预设实时读。
-    /// </summary>
+    /// 菜单里那条说明玩家一进场景就看不见了，这里按当前预设实时读。
     void DrawKeyLegend()
     {
         var ci = car != null ? car.GetComponent<CarInput>() : null;
 
-        string Joy(string color, CarAction a)
+        string Joy(CarAction a)
         {
-            if (ci == null) return color + "键未检测";
+            if (ci == null) return "未检测";
             int idx = ci.GetButtonIndex(a);
-            return idx < 0 ? color + "键未绑" : color + "键" + idx;
+            return idx < 0 ? "未绑" : idx.ToString();
         }
 
-        string line1 = Joy("绿", CarAction.Drive) + " 前进挡    "
-                     + Joy("红", CarAction.Reverse) + " 倒挡    "
-                     + Joy("黄", CarAction.Handbrake) + " 手刹    "
-                     + Joy("蓝", CarAction.Camera) + " 视角";
-        string line2 = "摇杆 推=油门 拉=刹车，左右=方向   ·   键盘 1 前进 / R 倒挡 / 空格 手刹 / Q 视角";
+        string[] chipText =
+        {
+            "绿键 " + Joy(CarAction.Drive) + " 前进挡",
+            "红键 " + Joy(CarAction.Reverse) + " 倒挡",
+            "黄键 " + Joy(CarAction.Handbrake) + " 手刹",
+            "蓝键 " + Joy(CarAction.Camera) + " 视角",
+        };
+        Color[] chipColor = { UiKit.BtnGreen, UiKit.BtnRed, UiKit.BtnYellow, UiKit.BtnBlue };
 
-        float w = Mathf.Min(_vw - 36f, 940f);
-        Rect box = new Rect(18f, _vh - 64f, w, 50f);
-        DrawPanel(box, new Color(0.04f, 0.05f, 0.07f, 0.55f));
+        const float gap = 6f;
+        int fontSize = UiKit.T3;
+        float[] widths = new float[chipText.Length];
+        float total = 28f;
+        for (int i = 0; i < chipText.Length; i++)
+        {
+            widths[i] = UiKit.Width(chipText[i], fontSize) + 34f;
+            total += widths[i] + gap;
+        }
 
-        var l1 = new GUIStyle(_small) { fontSize = 17 };
-        l1.normal.textColor = new Color(0.88f, 0.90f, 0.93f, 0.95f);
-        var l2 = new GUIStyle(_small) { fontSize = 14 };
-        l2.normal.textColor = new Color(0.68f, 0.72f, 0.77f, 0.9f);
+        // 窄窗口下退一档字号，避免把最后一块键位挤出卡片
+        if (total > _vw - 48f)
+        {
+            fontSize = UiKit.T2;
+            total = 28f;
+            for (int i = 0; i < chipText.Length; i++)
+            {
+                widths[i] = UiKit.Width(chipText[i], fontSize) + 30f;
+                total += widths[i] + gap;
+            }
+        }
 
-        GUI.Label(new Rect(box.x + 14f, box.y + 4f, box.width - 20f, 24f), line1, l1);
-        GUI.Label(new Rect(box.x + 14f, box.y + 25f, box.width - 20f, 22f), line2, l2);
+        float boxW = Mathf.Min(total, _vw - 48f);
+        Rect box = new Rect(24f, _vh - 180f, boxW, 74f);
+        UiKit.Card(box, UiKit.Paper, UiKit.R, 0.20f);
+
+        float x = box.x + 14f;
+        for (int i = 0; i < chipText.Length; i++)
+        {
+            UiKit.PillDot(new Rect(x, box.y + 9f, widths[i], 26f), chipColor[i],
+                          chipText[i], UiKit.PaperSunk, UiKit.Ink, fontSize);
+            x += widths[i] + gap;
+        }
+
+        UiKit.Label(new Rect(box.x + 14f, box.y + 42f, box.width - 28f, 24f),
+                    "摇杆 推=油门 拉=刹车 左右=方向　·　键盘 E 前进 / R 倒挡 / 空格 手刹 / Q 视角",
+                    UiKit.T2, UiKit.InkSoft);
     }
 
-    /// <summary>
-    /// 成绩单：跑完一圈或被判不合格后常驻显示。
-    /// 车已冻结，本关没有重来入口。
-    /// </summary>
+    // ---------------- 通用小块 ----------------
+
+    void DrawToast(string msg, bool bad)
+    {
+        int size = UiKit.T5;
+        float textW = UiKit.Width(msg, size, bad);
+        if (textW > _vw - 160f)
+        {
+            size = UiKit.T4;
+            textW = UiKit.Width(msg, size, bad);
+        }
+
+        // 宽度跟着文字走，短提示不再是一整条两边空白的横幅
+        float w = Mathf.Min(textW + 84f, _vw - 60f);
+        float h = 62f;
+        Rect box = new Rect((_vw - w) * 0.5f, _vh * 0.70f, w, h);
+        UiKit.Card(box, UiKit.Paper, UiKit.R, 0.28f);
+        UiKit.Round(new Rect(box.x, box.y + 12f, 4f, box.height - 24f), bad ? UiKit.Fail : UiKit.SignBlue, 2);
+        UiKit.Label(new Rect(box.x + 24f, box.y, w - 44f, box.height), msg,
+                    size, bad ? UiKit.Fail : UiKit.Ink, TextAnchor.MiddleCenter, bad);
+    }
+
+    void DrawCenterBanner(string title, string sub, Color accent)
+    {
+        int titleSize = UiKit.T6;
+        int subSize = UiKit.T3;
+        float tw = Mathf.Max(UiKit.Width(title, titleSize, true), UiKit.Width(sub, subSize));
+        float w = Mathf.Clamp(tw + 96f, 420f, _vw - 60f);
+        float h = 112f;
+
+        Rect box = new Rect((_vw - w) * 0.5f, _vh * 0.36f, w, h);
+        UiKit.Card(box, UiKit.Paper, 14, 0.30f);
+        UiKit.Round(new Rect(box.x, box.y, w, 6f), accent, 3);
+        UiKit.Round(new Rect(box.x, box.y, w, 14f), accent, 6);
+        UiKit.Label(new Rect(box.x + 24f, box.y + 28f, w - 48f, 36f), title, titleSize, accent, TextAnchor.MiddleCenter, true);
+        UiKit.Label(new Rect(box.x + 24f, box.y + 70f, w - 48f, 24f), sub, subSize, UiKit.InkMid, TextAnchor.MiddleCenter);
+    }
+
+    /// <summary>一格可点的菜单条：选中的那格是主操作，实心橙；其余描边。</summary>
+    bool DrawMenuRow(Rect r, string text, bool hot, int fontSize)
+    {
+        return UiKit.Button(r, text, hot, hot, fontSize);
+    }
+
+    // ---------------- 教学结束后的二选一 ----------------
+
     /// <summary>教学完成后的二选一：0 = 回主菜单做专项训练，1 = 留在地图自由练。</summary>
     public void ChooseAfterTutorial(int index)
     {
@@ -1475,165 +1539,156 @@ public class Km2RouteDirector : MonoBehaviour
         SceneManager.LoadScene("Menu");
     }
 
-    /// <summary>一格可点的菜单条：选中时琥珀色高亮，返回是否被点。</summary>
-    bool DrawMenuRow(Rect r, string text, bool hot, int fontSize)
-    {
-        DrawPanel(r, hot ? new Color(0.20f, 0.16f, 0.07f, 0.98f) : new Color(0.10f, 0.11f, 0.13f, 0.95f));
-        if (hot) DrawPanel(new Rect(r.x, r.y, 4f, r.height), new Color(0.91f, 0.70f, 0.24f, 1f));
-        var st = new GUIStyle(_small) { fontSize = fontSize, alignment = TextAnchor.MiddleLeft };
-        st.normal.textColor = hot ? new Color(1f, 0.92f, 0.72f) : new Color(0.86f, 0.89f, 0.93f);
-        GUI.Label(new Rect(r.x + 18f, r.y, r.width - 24f, r.height), text, st);
-        return GUI.Button(r, GUIContent.none, GUIStyle.none);
-    }
-
     void DrawChoicePanel()
     {
-        EnsureStyles();
-        DrawPanel(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.03f, 0.04f, 0.55f));
+        UiKit.Fill(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.04f, 0.06f, 0.58f));
 
-        float w = Mathf.Min(680f, _vw - 60f);
-        float h = 300f;
+        float w = Mathf.Min(660f, _vw - 60f);
+        float h = 340f;
         Rect card = new Rect((_vw - w) * 0.5f, (_vh - h) * 0.5f, w, h);
-        DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
-        DrawPanel(new Rect(card.x, card.y, 5f, h), new Color(0.91f, 0.70f, 0.24f, 1f));
+        UiKit.Card(card, UiKit.Paper, 14, 0.32f);
 
-        var title = new GUIStyle(_big) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
-        title.normal.textColor = new Color(0.91f, 0.70f, 0.24f, 1f);
-        GUI.Label(new Rect(card.x + 20f, card.y + 18f, card.width - 40f, 44f), "按键教学完成", title);
+        UiKit.Round(new Rect(card.x, card.y, w, 104f), UiKit.SignBlue, 14);
+        UiKit.Fill(new Rect(card.x, card.y + 90f, w, 14f), UiKit.SignBlue);
+        UiKit.Label(new Rect(card.x, card.y + 26f, w, 34f), "按键教学完成",
+                    UiKit.T6, Color.white, TextAnchor.MiddleCenter, true);
+        UiKit.Label(new Rect(card.x, card.y + 64f, w, 22f), "摇杆和四个按键都试过了，接下来想做什么？",
+                    UiKit.T2, new Color(1f, 1f, 1f, 0.80f), TextAnchor.MiddleCenter);
 
-        var sub = new GUIStyle(_small) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
-        sub.normal.textColor = new Color(0.78f, 0.82f, 0.88f);
-        GUI.Label(new Rect(card.x + 20f, card.y + 64f, card.width - 40f, 26f),
-                  "摇杆和四个按键都试过了，接下来想做什么？", sub);
+        float px = card.x + 40f, pw = w - 80f;
+        _choiceA = new Rect(px, card.y + 128f, pw, 56f);
+        _choiceB = new Rect(px, card.y + 196f, pw, 56f);
 
-        float by = card.y + 112f;
-        _choiceA = new Rect(card.x + 40f, by, card.width - 80f, 52f);
-        _choiceB = new Rect(card.x + 40f, by + 66f, card.width - 80f, 52f);
+        if (DrawMenuRow(_choiceA, "① 返回主菜单 · 去做专项训练", _choiceSel == 0, UiKit.T4)) ChooseAfterTutorial(0);
+        if (DrawMenuRow(_choiceB, "② 留在地图 · 自由练习", _choiceSel == 1, UiKit.T4)) ChooseAfterTutorial(1);
 
-        if (DrawMenuRow(_choiceA, "① 返回主菜单 · 去做专项训练", _choiceSel == 0, 19)) ChooseAfterTutorial(0);
-        if (DrawMenuRow(_choiceB, "② 留在地图 · 自由练习", _choiceSel == 1, 19)) ChooseAfterTutorial(1);
-
-        var foot = new GUIStyle(_small) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
-        foot.normal.textColor = new Color(0.66f, 0.70f, 0.76f);
-        GUI.Label(new Rect(card.x + 20f, card.y + h - 60f, card.width - 40f, 22f),
-                  "↑↓ / 鼠标选择 · 回车 / 绿键确认 · Esc 直接回菜单", foot);
-        GUI.Label(new Rect(card.x + 20f, card.y + h - 34f, card.width - 40f, 22f),
-                  Km2Records.SubjectSummary(), foot);
+        UiKit.Label(new Rect(px, card.y + h - 62f, pw, 20f),
+                    "↑↓ / 鼠标选择　·　回车 / 绿键 确认　·　Esc 直接回菜单",
+                    UiKit.T1, UiKit.InkSoft, TextAnchor.MiddleCenter);
+        UiKit.Label(new Rect(px, card.y + h - 38f, pw, 20f), Km2Records.SubjectSummary(),
+                    UiKit.T1, UiKit.InkSoft, TextAnchor.MiddleCenter);
     }
+
+    // ---------------- 结算 ----------------
 
     /// <summary>训练场结算：完成 / 未达标 + 扣分明细 + 两个按钮。</summary>
     void DrawTrainingResult()
     {
-        EnsureStyles();
-        DrawPanel(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.03f, 0.04f, 0.72f));
+        UiKit.Fill(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.04f, 0.06f, 0.62f));
 
         string name = !string.IsNullOrEmpty(trainingTitle) ? trainingTitle
                     : (stages != null && stages.Length > 0 ? stages[0].title : "专项训练");
         bool ok = !_score.Failed && _score.Score >= Km2Records.SubjectPassScore;
+        Color accent = ok ? UiKit.Pass : UiKit.Fail;
 
-        int detail = _score.Records.Count > 4 ? 4 : _score.Records.Count;
+        int detail = Mathf.Min(_score.Records.Count, 4);
         float w = Mathf.Min(660f, _vw - 56f);
-        float h = 268f + detail * 24f;
+        float h = 240f + detail * 26f + (_score.Failed ? 28f : 0f) + 40f;
         Rect card = new Rect((_vw - w) * 0.5f, Mathf.Max(12f, (_vh - h) * 0.5f), w, h);
-        DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
+        UiKit.Card(card, UiKit.Paper, 14, 0.32f);
 
-        var title = new GUIStyle(_big) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
-        title.normal.textColor = ok ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.55f, 0.45f);
-        GUI.Label(new Rect(card.x + 20f, card.y + 16f, card.width - 40f, 44f),
-                  name + (ok ? " · 专项训练完成" : " · 专项训练未达标"), title);
+        UiKit.Round(new Rect(card.x, card.y, w, 104f), accent, 14);
+        UiKit.Fill(new Rect(card.x, card.y + 90f, w, 14f), accent);
 
-        var score = new GUIStyle(_body) { fontSize = 24, alignment = TextAnchor.MiddleCenter };
-        score.normal.textColor = ok ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.55f, 0.45f);
-        GUI.Label(new Rect(card.x + 20f, card.y + 62f, card.width - 40f, 34f),
-                  "成绩 " + _score.Score + " 分 · 达标线 " + Km2Records.SubjectPassScore + " 分"
-                  + "    ·    最好 " + Km2Records.SubjectBest(trainingSubject) + " 分", score);
+        UiKit.Label(new Rect(card.x + 32f, card.y + 26f, w - 64f, 34f),
+                    name + (ok ? " · 完成" : " · 未达标"),
+                    UiKit.T5, Color.white, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(card.x + 32f, card.y + 62f, w - 64f, 30f),
+                    _score.Score + " 分　·　达标线 " + Km2Records.SubjectPassScore + " 分　·　最好 "
+                    + Km2Records.SubjectBest(trainingSubject) + " 分",
+                    UiKit.T3, new Color(1f, 1f, 1f, 0.86f), TextAnchor.MiddleLeft);
 
-        var row = new GUIStyle(_small) { fontSize = 16 };
-        float y = card.y + 108f;
+        float y = card.y + 122f;
+        float px = card.x + 32f, pw = w - 64f;
 
         if (_score.Failed)
         {
-            var fail = new GUIStyle(row) { alignment = TextAnchor.MiddleCenter };
-            fail.normal.textColor = new Color(1f, 0.55f, 0.45f);
-            GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 24f), "不合格：" + _score.FailReason, fail);
+            UiKit.Label(new Rect(px, y, pw, 22f), "不合格：" + _score.FailReason,
+                        UiKit.T2, UiKit.Fail, TextAnchor.MiddleLeft, true);
             y += 28f;
         }
 
         if (detail > 0)
         {
-            var head = new GUIStyle(_small) { fontSize = 15 };
-            head.normal.textColor = new Color(1f, 0.93f, 0.82f);
-            GUI.Label(new Rect(card.x + 40f, y, 300f, 22f), "扣分明细", head);
+            UiKit.Label(new Rect(px, y, pw, 20f), "扣分明细", UiKit.T1, UiKit.InkSoft);
             y += 24f;
             for (int i = 0; i < detail; i++)
             {
                 var rec = _score.Records[i];
-                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
-                          string.Format("{0}   -{1}", rec.reason, rec.points), row);
-                y += 24f;
+                UiKit.Label(new Rect(px, y, pw - 80f, 24f), rec.reason, UiKit.T2, UiKit.InkMid);
+                UiKit.Label(new Rect(px + pw - 80f, y, 80f, 24f), "-" + rec.points,
+                            UiKit.T2, UiKit.Fail, TextAnchor.MiddleRight, true);
+                y += 26f;
             }
             if (_score.Records.Count > detail)
             {
-                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
-                          "…… 另有 " + (_score.Records.Count - detail) + " 条", row);
-                y += 24f;
+                UiKit.Label(new Rect(px, y, pw, 24f), "…… 另有 " + (_score.Records.Count - detail) + " 条",
+                            UiKit.T2, UiKit.InkSoft);
+                y += 26f;
             }
         }
         else
         {
-            GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f), "本项没有扣分。", row);
+            UiKit.Label(new Rect(px, y, pw, 24f), "本项没有扣分。", UiKit.T2, UiKit.InkMid);
+            y += 26f;
         }
 
-        var end = new GUIStyle(_small) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
-        end.normal.textColor = new Color(0.72f, 0.76f, 0.82f);
-        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 100f, card.width - 40f, 22f),
-                  "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
+        UiKit.Label(new Rect(px, y + 6f, pw, 20f),
+                    "用时 " + FormatTime(_elapsedSeconds) + "　　碰倒锥桶 " + _conesHit + " 个",
+                    UiKit.T1, UiKit.InkSoft);
 
-        float by = card.y + card.height - 64f;
-        Rect btnA = new Rect(card.x + card.width * 0.5f - 240f, by, 228f, 44f);
-        Rect btnB = new Rect(card.x + card.width * 0.5f + 12f, by, 228f, 44f);
+        float by = card.y + h - 72f;
+        Rect btnA = new Rect(card.x + w * 0.5f - 240f, by, 228f, 48f);
+        Rect btnB = new Rect(card.x + w * 0.5f + 12f, by, 228f, 48f);
 
-        if (DrawMenuRow(btnA, "再次训练（Enter）", true, 17)) RestartExam();
-        if (DrawMenuRow(btnB, "记入成绩（Esc）", false, 17)) SaveTrainingAndLeave();
+        if (UiKit.Button(btnA, "再次训练（Enter）", true, Hot(btnA), UiKit.T3)) RestartExam();
+        if (UiKit.Button(btnB, "记入成绩（Esc）", false, Hot(btnB), UiKit.T3)) SaveTrainingAndLeave();
     }
 
     void DrawFinishScreen()
     {
         if (trainingMode) { DrawTrainingResult(); return; }
 
-        DrawPanel(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.03f, 0.04f, 0.70f));
+        UiKit.Fill(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.04f, 0.06f, 0.58f));
 
         var items = _score.Items;
         int rows = items != null ? items.Count : 0;
-        int detail = _score.Records.Count > 4 ? 4 : _score.Records.Count;
-
-        float w = Mathf.Min(700f, _vw - 56f);
-        float h = 250f + rows * 28f + detail * 24f + 52f;
-        Rect card = new Rect((_vw - w) * 0.5f, Mathf.Max(12f, (_vh - h) * 0.5f), w, h);
-        DrawPanel(card, new Color(0.06f, 0.08f, 0.11f, 0.96f));
-
+        int detail = Mathf.Min(_score.Records.Count, 4);
         bool passed = _score.Passed;
-        string modeName = IsChallenge ? "科目二挑战" : "科目二考试";
-        var title = new GUIStyle(_big) { fontSize = 32, alignment = TextAnchor.MiddleCenter };
-        title.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
-        GUI.Label(new Rect(card.x + 20f, card.y + 16f, card.width - 40f, 46f),
-            modeName + (passed ? " · 合格" : " · 不合格"), title);
+        Color accent = passed ? UiKit.Pass : UiKit.Fail;
 
-        var scoreStyle = new GUIStyle(_body) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
-        scoreStyle.normal.textColor = passed ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.45f, 0.4f);
-        GUI.Label(new Rect(card.x + 20f, card.y + 62f, card.width - 40f, 38f),
-            "成绩 " + _score.Score + " 分 · " + (IsChallenge ? "挑战模式" : "普通模式")
-            + (Km2Records.Best(IsChallenge) > 0 ? "    ·    历史最高 " + Km2Records.Best(IsChallenge) + " 分" : ""), scoreStyle);
+        float w = Mathf.Min(720f, _vw - 56f);
+        float h = 118f + (_score.Failed ? 30f : 0f) + rows * 32f + 18f
+                + 26f + detail * 26f + (_score.Records.Count > detail ? 26f : 0f)
+                + 30f + 24f + 76f;
+        Rect card = new Rect((_vw - w) * 0.5f, Mathf.Max(12f, (_vh - h) * 0.5f), w, h);
+        UiKit.Card(card, UiKit.Paper, 14, 0.34f);
 
-        var row = new GUIStyle(_small) { fontSize = 17 };
-        float y = card.y + 112f;
+        // 顶部成绩单抬头
+        UiKit.Round(new Rect(card.x, card.y, w, 104f), accent, 14);
+        UiKit.Fill(new Rect(card.x, card.y + 90f, w, 14f), accent);
+
+        UiKit.Label(new Rect(card.x + 32f, card.y + 24f, w - 220f, 32f),
+                    (IsChallenge ? "科目二挑战" : "科目二考试") + (passed ? " · 合格" : " · 不合格"),
+                    UiKit.T5, Color.white, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(card.x + 32f, card.y + 60f, w - 220f, 22f),
+                    (IsChallenge ? "挑战模式" : "普通模式")
+                    + (Km2Records.Best(IsChallenge) > 0 ? "　·　历史最高 " + Km2Records.Best(IsChallenge) + " 分" : ""),
+                    UiKit.T2, new Color(1f, 1f, 1f, 0.80f));
+
+        UiKit.Label(new Rect(card.x + w - 200f, card.y + 22f, 168f, 56f),
+                    _score.Score.ToString(), UiKit.T7, Color.white, TextAnchor.MiddleRight, true);
+        UiKit.Label(new Rect(card.x + w - 200f, card.y + 72f, 168f, 20f), "总分",
+                    UiKit.T2, new Color(1f, 1f, 1f, 0.78f), TextAnchor.MiddleRight);
+
+        float px = card.x + 32f, pw = w - 64f;
+        float y = card.y + 122f;
 
         if (_score.Failed)
         {
-            var fail = new GUIStyle(_small) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
-            fail.normal.textColor = new Color(1f, 0.55f, 0.45f);
-            GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 24f),
-                "科目 " + _score.FailStage + "：" + _score.FailReason, fail);
+            UiKit.Label(new Rect(px, y, pw, 24f),
+                        "科目 " + _score.FailStage + "：" + _score.FailReason,
+                        UiKit.T3, UiKit.Fail, TextAnchor.MiddleLeft, true);
             y += 30f;
         }
 
@@ -1642,71 +1697,61 @@ public class Km2RouteDirector : MonoBehaviour
             for (int i = 0; i < items.Count; i++)
             {
                 var it = items[i];
+                Color c = it.failed ? UiKit.Fail : (it.finished ? UiKit.Pass : UiKit.InkSoft);
                 string state = it.failed ? "不合格" : (it.finished ? "通过" : "未完成");
-                string tail = it.failed ? it.failReason : ("扣 " + it.deducted + " 分");
-
-                var st = new GUIStyle(row);
-                st.normal.textColor = it.failed ? new Color(1f, 0.5f, 0.45f)
-                                     : (it.finished ? new Color(0.85f, 0.88f, 0.92f) : new Color(0.7f, 0.7f, 0.72f));
-
-                GUI.Label(new Rect(card.x + 40f, y, 260f, 24f), it.number + "  " + it.title, st);
-                GUI.Label(new Rect(card.x + 300f, y, 100f, 24f), state, st);
-                GUI.Label(new Rect(card.x + 400f, y, card.width - 440f, 24f), tail, st);
-                y += 28f;
+                string tail = it.failed ? "—" : ("-" + it.deducted + " 分");
+                ResultRow(new Rect(px, y, pw, 24f), it.number + "　" + it.title, state, c, tail,
+                          it.finished && !it.failed);
+                y += 32f;
             }
         }
 
-        y += 8f;
+        y += 18f;
         if (_score.Records.Count > 0)
         {
-            var head = new GUIStyle(_small) { fontSize = 16 };
-            head.normal.textColor = new Color(1f, 0.93f, 0.82f);
-            GUI.Label(new Rect(card.x + 40f, y, 300f, 22f), "扣分明细", head);
-            y += 24f;
-
+            UiKit.Label(new Rect(px, y, pw, 20f), "扣分明细", UiKit.T2, UiKit.InkSoft);
+            y += 26f;
             for (int i = 0; i < detail; i++)
             {
                 var rec = _score.Records[i];
-                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
-                    string.Format("科目 {0}  {1}   -{2}", rec.stage, rec.reason, rec.points), row);
-                y += 24f;
+                UiKit.Label(new Rect(px, y, pw - 80f, 24f),
+                            "科目 " + rec.stage + "　" + rec.reason, UiKit.T3, UiKit.InkMid);
+                UiKit.Label(new Rect(px + pw - 80f, y, 80f, 24f), "-" + rec.points,
+                            UiKit.T3, UiKit.Fail, TextAnchor.MiddleRight, true);
+                y += 26f;
             }
             if (_score.Records.Count > detail)
             {
-                GUI.Label(new Rect(card.x + 40f, y, card.width - 80f, 22f),
-                    "…… 另有 " + (_score.Records.Count - detail) + " 条", row);
-                y += 24f;
+                UiKit.Label(new Rect(px, y, pw, 24f), "…… 另有 " + (_score.Records.Count - detail) + " 条",
+                            UiKit.T3, UiKit.InkSoft);
+                y += 26f;
             }
         }
 
-        var end = new GUIStyle(_small) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
-        end.normal.textColor = new Color(0.72f, 0.76f, 0.82f);
+        UiKit.Dash(new Rect(px, y + 6f, pw, 2f), UiKit.Hair, 8f, 6f);
+        UiKit.Label(new Rect(px, y + 16f, pw, 20f),
+                    "用时 " + FormatTime(_elapsedSeconds) + "　　碰倒锥桶 " + _conesHit + " 个",
+                    UiKit.T2, UiKit.InkSoft);
 
-        GUI.Label(new Rect(card.x + 20f, card.y + card.height - 104f, card.width - 40f, 24f),
-            "用时 " + FormatTime(_elapsedSeconds) + "     碰倒锥桶 " + _conesHit + " 个", end);
-
-        var btn = new GUIStyle(GUI.skin.button) { fontSize = 19 };
-        float by = card.y + card.height - 70f;
-        Rect btnA = new Rect(card.x + card.width * 0.5f - 252f, by, 240f, 42f);
-        Rect btnB = new Rect(card.x + card.width * 0.5f + 12f, by, 240f, 42f);
+        float by = card.y + h - 72f;
+        Rect btnA = new Rect(card.x + w * 0.5f - 252f, by, 240f, 48f);
+        Rect btnB = new Rect(card.x + w * 0.5f + 12f, by, 240f, 48f);
 
         if (_score.Failed)
         {
-            if (GUI.Button(btnA, "重新开始（Enter）", btn))
-                RestartExam();
+            if (UiKit.Button(btnA, "重新开始（Enter）", true, Hot(btnA), UiKit.T3)) RestartExam();
         }
         else if (!IsChallenge)
         {
             // 普通模式通关 → 解锁挑战模式（真实科目二规则）
-            if (GUI.Button(btnA, "挑战模式（严格规则）", btn))
-                StartChallenge();
+            if (UiKit.Button(btnA, "挑战模式 · 严格规则", true, Hot(btnA), UiKit.T3)) StartChallenge();
         }
         else
         {
-            GUI.Label(btnA, "挑战模式完成", end);
+            UiKit.Label(btnA, "挑战模式完成", UiKit.T3, UiKit.Pass, TextAnchor.MiddleCenter, true);
         }
 
-        if (GUI.Button(btnB, "返回菜单（Esc）", btn))
+        if (UiKit.Button(btnB, "返回菜单（Esc）", false, Hot(btnB), UiKit.T3))
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("Menu");
@@ -1720,11 +1765,49 @@ public class Km2RouteDirector : MonoBehaviour
         }
     }
 
-    static void DrawPanel(Rect r, Color c)
+    static void ResultRow(Rect r, string left, string state, Color stateColor, string right, bool finished)
     {
-        var old = GUI.color;
-        GUI.color = c;
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = old;
+        UiKit.Dot(new Rect(r.x, r.y + (r.height - 9f) * 0.5f, 9f, 9f), stateColor);
+        UiKit.Label(new Rect(r.x + 17f, r.y, r.width - 220f, r.height), left,
+                    UiKit.T3, finished ? UiKit.Ink : UiKit.InkMid);
+        UiKit.Label(new Rect(r.x + r.width - 200f, r.y, 110f, r.height), state,
+                    UiKit.T3, stateColor, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(r.x + r.width - 90f, r.y, 90f, r.height), right,
+                    UiKit.T3, UiKit.InkMid, TextAnchor.MiddleRight);
+    }
+
+    // ---------------- 自由练习 ----------------
+
+    /// <summary>自由练习阶段：回车 / 空格 / 手柄绿键 确认开始科目练习。</summary>
+    bool ConfirmPressed()
+    {
+        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) return true;
+        if (Input.GetKeyDown(KeyCode.Space)) return true;
+        CarInput ci = car != null ? car.GetComponent<CarInput>() : null;
+        if (ci == null) return false;
+        int idx = ci.GetButtonIndex(CarAction.Drive);
+        if (idx < 0) return false;
+        return Input.GetKeyDown((KeyCode)((int)KeyCode.JoystickButton0 + idx));
+    }
+
+    /// <summary>教学刚结束时的自由练习面板：告诉玩家可以随便开，以及怎么继续。</summary>
+    void DrawFreeRoamBanner()
+    {
+        float w = Mathf.Min(_vw - 60f, 860f);
+        float h = 132f;
+        Rect box = new Rect((_vw - w) * 0.5f, _vh * 0.58f, w, h);
+        UiKit.Card(box, UiKit.Paper, 14, 0.30f);
+        UiKit.Round(new Rect(box.x, box.y, w, 6f), UiKit.SignBlue, 3);
+        UiKit.Round(new Rect(box.x, box.y, w, 14f), UiKit.SignBlue, 6);
+
+        UiKit.Label(new Rect(box.x + 28f, box.y + 22f, w - 56f, 30f), "教学结束 · 现在可以随便开",
+                    UiKit.T5, UiKit.Ink, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(box.x + 28f, box.y + 58f, w - 56f, 22f),
+                    "先在考场里把油门、方向盘、视角切换都摸熟，不着急开始。",
+                    UiKit.T2, UiKit.InkMid);
+        UiKit.Label(new Rect(box.x + 28f, box.y + 86f, w - 56f, 22f), freeRoamHint,
+                    UiKit.T1, UiKit.InkSoft);
+
+        DrawKeyLegend();
     }
 }
