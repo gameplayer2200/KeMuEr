@@ -197,7 +197,7 @@ public static class Km2ExamGroundBuilder
         var bay1Anchor = Marker(zones, "Z1_bay_center", new Vector3(Bay1X, 0f, bay1ZNear + Bay1Length * 0.5f));
         var bay2Anchor = Marker(zones, "Z2_bay_center", new Vector3((Bay2XMin + Bay2XMax) * 0.5f, 0f, bay2ZNear - Bay2Width * 0.5f));
         var stopLine = Marker(zones, "Z3_stopline", new Vector3((RampXMin + RampXMax) * 0.5f, stopY, StopLineZ));
-        var rightEdge = Marker(zones, "Z3_edge_right", new Vector3(RampXMax, stopY, StopLineZ));
+        Marker(zones, "Z3_edge_right", new Vector3(RampXMax, stopY, StopLineZ));
 
         var lane4 = BuildLane(zones, "Z4_lane",
             new[]
@@ -270,7 +270,6 @@ public static class Km2ExamGroundBuilder
             requireStopAtPoint = true,
             stopPointIndex = 2,
             stopLine = stopLine,
-            rightEdgeLine = rightEdge,
             timeLimitSeconds = 0f
         };
 

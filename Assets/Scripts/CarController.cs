@@ -26,6 +26,24 @@ public class CarController : MonoBehaviour
     public float bodyHeight = 1.55f;        // 车身高度
     public float bodyHalfLength = 2.2f;     // 车身半长
 
+    [Header("坡度物理")]
+    [Tooltip("开启后：上坡要对抗重力（提速变慢、马力不够会溜车），下坡会顺着重力加速。")]
+    public bool slopePhysics = true;
+    [Tooltip("重力加速度（m/s²）。")]
+    public float gravityAccel = 9.81f;
+    [Tooltip("坡度重力放大系数：调大 = 坡更“沉”，1 就是真实重力。")]
+    public float slopeGravityScale = 1.2f;
+    [Tooltip("上坡时滚阻的折减比例（越小越容易溜车，真实车约 0.3~0.5）。")]
+    public float slopeRollingScale = 0.4f;
+
+    [Header("半联动/起步蓄力")]
+    [Tooltip("拉着手刹踩油门时先把动力蓄起来（像踩离合给油），松手刹后这股力会推车起步。")]
+    public bool clutchLaunchAssist = true;
+    [Tooltip("最多蓄多少秒的油门（0.9 秒 ≈ 手刹拉着给一脚油）。")]
+    public float clutchReserveMax = 0.9f;
+    [Tooltip("蓄力转换成起步推力的比例，1 = 全部兑现。")]
+    public float clutchAssistScale = 0.8f;
+
     [Header("坡道跟随")]
     [Tooltip("坡道碰撞体所在层（Ramp 层，默认 9）。")]
     public LayerMask rampMask = 1 << 9;
@@ -58,6 +76,8 @@ public class CarController : MonoBehaviour
     public float SpeedKmh { get { return Mathf.Abs(Speed) * 3.6f; } }
     public float SteerAngleDeg { get; private set; }
     public bool CanShift { get { return Mathf.Abs(Speed) <= shiftSpeedLimit; } }
+    /// <summary>当前爬坡角（度，正 = 车头朝上）。平地是 0。</summary>
+    public float ClimbDeg { get { return -_slopePitchDeg; } }
 
     /// <summary>
     /// 车辆是否在接收输入。跑完一圈进入结束结算时，Km2RouteDirector 会把输入源摘掉
@@ -67,6 +87,9 @@ public class CarController : MonoBehaviour
 
     // 平地基准高度与坡道探针状态
     float _baseY;
+    float _slopePitchDeg;      // Unity 俯仰（正 = 车头朝下）；爬坡时为负
+    float _clutchReserve;      // 手刹拉着时蓄下的“油门秒数”
+    float _launchAssist;       // 松手刹后待兑现的起步冲量（m/s）
     float _frontY, _rearY;
     bool _hasFront, _hasRear;
 
@@ -135,11 +158,59 @@ public class CarController : MonoBehaviour
 
         bool engineCut = _driving.Handbrake;   // 手刹 = 离合断开，油门空转
 
+        // ---- 0) 半联动蓄力：手刹拉着踩油门 = 踩离合给油，动力先攒着 ----
+        if (clutchLaunchAssist)
+        {
+            if (engineCut)
+            {
+                if (_driving.Throttle > 0.05f)
+                    _clutchReserve = Mathf.Min(_clutchReserve + _driving.Throttle * dt, Mathf.Max(0f, clutchReserveMax));
+                _launchAssist = 0f;                       // 重新拉手刹 = 之前的冲量作废
+            }
+            else if (_clutchReserve > 0f)
+            {
+                // 松手刹那一刻还在给油，蓄的力才兑现；先松油门再松手刹 = 白蓄
+                if (_driving.Throttle > 0.05f)
+                    _launchAssist += _clutchReserve * engineAccel * Mathf.Clamp01(clutchAssistScale);
+                _clutchReserve = 0f;
+            }
+        }
+        else
+        {
+            _clutchReserve = 0f;
+            _launchAssist = 0f;
+        }
+
+        // ---- 1.5) 坡度重力：车头朝上就往下拽，朝下就顺着推 ----
+        // 手刹拉住时车被驻车制动锁在坡上，重力不参与（所以半坡停车后必须先松手刹才谈溜车）。
+        float climbDeg = -_slopePitchDeg;                           // 上坡为正
+        float gravityAlong = 0f;
+        if (slopePhysics && !engineCut && Mathf.Abs(climbDeg) >= 1.5f)   // 1.5° 以内当平地，避免探针噪声让车自己爬
+            gravityAlong = -Mathf.Sin(climbDeg * Mathf.Deg2Rad) * gravityAccel * slopeGravityScale;
+        if (gravityAlong != 0f) speed += gravityAlong * dt;
+
         if (powerDir != 0f && _driving.Throttle > 0f && !engineCut)
         {
             float power = _driving.Throttle * engineAccel * dt;
             if (Gear == DriveGear.Reverse) power *= 0.85f;
             speed = Advance(speed, powerDir * power);
+        }
+
+        // ---- 1.8) 起步蓄力兑现：松手刹后这几帧额外推一把 ----
+        if (_launchAssist > 0f && powerDir != 0f && _driving.Throttle > 0.05f && !engineCut)
+        {
+            float extra = Mathf.Min(_launchAssist, engineAccel * 0.8f * dt);
+            speed = Advance(speed, powerDir * extra);
+            _launchAssist -= extra;
+        }
+        else if (powerDir == 0f || engineCut)
+        {
+            _launchAssist = 0f;                           // 空挡 / 再拉手刹就丢掉
+        }
+        else
+        {
+            // 松着油门 = 这股力自己泄掉（约 1 秒），不会留着下次踩油门突然窜
+            _launchAssist = Mathf.Max(0f, _launchAssist - engineAccel * 0.8f * dt);
         }
 
         // ---- 2) 刹车：只减到 0，不反向 ----
@@ -151,7 +222,8 @@ public class CarController : MonoBehaviour
             speed = TowardZero(speed, brakeDecel * 1.2f * dt);
 
         // ---- 4) 自然滚阻 ----
-        float drag = rollingDecel * dt * (Gear == DriveGear.Neutral ? 2f : 1f);
+        float dragScale = (slopePhysics && Mathf.Abs(climbDeg) > 3f) ? Mathf.Clamp01(slopeRollingScale) : 1f;
+        float drag = rollingDecel * dragScale * dt * (Gear == DriveGear.Neutral ? 2f : 1f);
         speed = TowardZero(speed, drag);
 
         Speed = Mathf.Clamp(speed, -maxReverseSpeed, maxForwardSpeed);
@@ -242,6 +314,7 @@ public class CarController : MonoBehaviour
         else if (_hasRear)  targetY = _rearY;
 
         targetPitch = Mathf.Clamp(targetPitch, -maxSlopeDeg, maxSlopeDeg);
+        _slopePitchDeg = targetPitch;
 
         float k = 1f - Mathf.Exp(-dt * Mathf.Max(0.001f, groundFollowSpeed));
         Vector3 p = transform.position;

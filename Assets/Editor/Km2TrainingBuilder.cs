@@ -212,12 +212,12 @@ public static class Km2TrainingBuilder
     static void BuildSlope()
     {
         var c = NewCtx("Train_SlopeStop");
-        Pad(c.road, new Vector3(0f, 0f, -26f), new Vector2(14f, 44f));   // z -48..-4
+        Pad(c.road, new Vector3(0f, 0f, -26f), new Vector2(SlopeHalf * 2f, 44f));   // 与坡道同宽（9 m），z -48..-4
         Wedge("Ramp_Up", -SlopeHalf, SlopeHalf, SlopeZ0, 0f, SlopeZ1, SlopeRise, _concrete, c.road);
         Box("Ramp_Top", new Vector3(0f, SlopeRise * 0.5f, (SlopeZ1 + SlopeTopZ1) * 0.5f),
             new Vector3(SlopeHalf * 2f, SlopeRise, SlopeTopZ1 - SlopeZ1), _concrete, c.road, GroundLayer, true);
         Wedge("Ramp_Down", -SlopeHalf, SlopeHalf, SlopeTopZ1, SlopeRise, SlopeDownZ1, 0f, _concrete, c.road);
-        Pad(c.road, new Vector3(0f, 0f, 33f), new Vector2(14f, 8f));
+        Pad(c.road, new Vector3(0f, 0f, 33f), new Vector2(SlopeHalf * 2f, 8f));
 
         float stopY = SlopeHeight(4f);
         Line(c.lines, new Vector3(-SlopeHalf, 0f, -6f + 0.01f), new Vector3(-SlopeHalf, 0f, -5.9f), 0.001f, _white); // 占位，避免空场景
@@ -233,7 +233,7 @@ public static class Km2TrainingBuilder
         Rail(c.props, new Vector3(SlopeHalf + 0.25f, SlopeRise, SlopeZ1), new Vector3(SlopeHalf + 0.25f, 0f, SlopeDownZ1), 0.8f, 0.15f);
 
         var stopLine = Marker(c.zones, "Z3_stopline", new Vector3(0f, stopY, 4f));
-        var rightEdge = Marker(c.zones, "Z3_edge_right", new Vector3(SlopeHalf, stopY, 4f));
+        Marker(c.zones, "Z3_edge_right", new Vector3(SlopeHalf, stopY, 4f));
 
         GroundLabel(c.lines, "半坡定点停车", new Vector3(0f, 0.03f, -12f), 0f, _white);
         Arrow(c.props, new Vector3(0f, stopY + 4.2f, 4f), 3);
@@ -254,7 +254,6 @@ public static class Km2TrainingBuilder
             requireStopAtPoint = true,
             stopPointIndex = 2,
             stopLine = stopLine,
-            rightEdgeLine = rightEdge,
             timeLimitSeconds = 0f
         };
 
@@ -569,25 +568,25 @@ public static class Km2TrainingBuilder
     static void Wedge(string name, float xMin, float xMax, float z0, float y0, float z1, float y1, Material mat, Transform parent)
     {
         var verts = new List<Vector3>();
-        var normals = new List<Vector3>();
         var tris = new List<int>();
 
-        var a = new Vector3(xMin, 0f, z0); var b = new Vector3(xMax, 0f, z0);
-        var cc = new Vector3(xMin, y0, z0); var d = new Vector3(xMax, y0, z0);
-        var e = new Vector3(xMin, 0f, z1); var f = new Vector3(xMax, 0f, z1);
-        var g = new Vector3(xMin, y1, z1); var hh = new Vector3(xMax, y1, z1);
+        // 近端（z0，高度 y0）与远端（z1，高度 y1）共 8 个角点
+        Vector3 a = new Vector3(xMin, 0f, z0), b = new Vector3(xMax, 0f, z0);
+        Vector3 c = new Vector3(xMin, y0, z0), d = new Vector3(xMax, y0, z0);
+        Vector3 e = new Vector3(xMin, 0f, z1), f = new Vector3(xMax, 0f, z1);
+        Vector3 g = new Vector3(xMin, y1, z1), h = new Vector3(xMax, y1, z1);
 
-        AddQuad(verts, normals, tris, cc, d, hh, g);   // 顶面
-        AddQuad(verts, normals, tris, a, b, f, e);     // 底面
-        AddQuad(verts, normals, tris, a, cc, g, e);    // 左侧
-        AddQuad(verts, normals, tris, b, f, hh, d);    // 右侧
-        if (y0 > 0.001f) AddQuad(verts, normals, tris, a, b, d, cc);
-        if (y1 > 0.001f) AddQuad(verts, normals, tris, e, g, hh, f);
+        Tri(verts, tris, c, g, h); Tri(verts, tris, c, h, d);   // 顶面  +Y
+        Tri(verts, tris, a, b, f); Tri(verts, tris, a, f, e);   // 底面  -Y
+        Tri(verts, tris, a, e, g); Tri(verts, tris, a, g, c);   // 左侧  -X
+        Tri(verts, tris, b, d, h); Tri(verts, tris, b, h, f);   // 右侧  +X
+        Tri(verts, tris, a, c, d); Tri(verts, tris, a, d, b);   // 近端  -Z
+        Tri(verts, tris, e, f, h); Tri(verts, tris, e, h, g);   // 远端  +Z
 
         var mesh = new Mesh { name = name + "_mesh" };
         mesh.SetVertices(verts);
-        mesh.SetNormals(normals);
         mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
         mesh.RecalculateBounds();
 
         var go = new GameObject(name);
@@ -598,6 +597,16 @@ public static class Km2TrainingBuilder
         mr.sharedMaterial = mat;
         go.AddComponent<MeshCollider>().sharedMesh = mesh;
         go.layer = GroundLayer;
+    }
+
+    /// <summary>加一个三角形；退化（面积为 0）的直接扔掉，避免出现法线乱指的垃圾面。</summary>
+    static void Tri(List<Vector3> verts, List<int> tris, Vector3 p0, Vector3 p1, Vector3 p2)
+    {
+        Vector3 nrm = Vector3.Cross(p1 - p0, p2 - p0);
+        if (nrm.sqrMagnitude < 1e-6f) return;
+        int i = verts.Count;
+        verts.Add(p0); verts.Add(p1); verts.Add(p2);
+        tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
     }
 
     static void AddQuad(List<Vector3> v, List<Vector3> n, List<int> t, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3)

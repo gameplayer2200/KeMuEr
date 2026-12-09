@@ -110,7 +110,7 @@ public static class ExamRulesSmokeTest
     {
         Vector3 line = stage.stopLine.position;
         float z = line.z + frontOffset - car.bodyHalfLength;
-        float x = line.x + (stage.rightEdgeLine.position.x - line.x) - edgeGap - car.bodyHalfWidth;
+        float x = line.x + 2f - edgeGap - car.bodyHalfWidth;   // 已不判右侧边距，按车道中线摆放即可
 
         float y = 0f;
         RaycastHit hit;

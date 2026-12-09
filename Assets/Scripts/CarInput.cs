@@ -49,6 +49,11 @@ public class CarInput : MonoBehaviour, IDrivingInput
     [Tooltip("上电后多少秒内取均值当中位")]
     public float calibrateSeconds = 0.4f;
 
+    [Tooltip("测试用：>=0 时油门固定为该值（自动化冒烟测试用，正常玩保持 -1）。")]
+    public float forcedThrottle = -1f;
+    [Tooltip("测试用：>= -1 时方向固定为该值（-1..1），正常玩保持 -2。")]
+    public float forcedSteer = -2f;
+
     [Header("按键扫描")]
     [Tooltip("长按切视角键多久进入扫描模式")]
     public float scanHoldSeconds = 1.5f;
@@ -329,7 +334,7 @@ public class CarInput : MonoBehaviour, IDrivingInput
 
         // 键盘优先（绝对值大者胜），避免手柄没校准时的漂移
         float v = Mathf.Abs(keys) > Mathf.Abs(stick) ? keys : stick;
-        Steer = ApplyDeadzone(v);
+        Steer = forcedSteer >= -1f ? Mathf.Clamp(forcedSteer, -1f, 1f) : ApplyDeadzone(v);
     }
 
     void ReadPedals()
@@ -344,7 +349,7 @@ public class CarInput : MonoBehaviour, IDrivingInput
         float keyThrottle = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) ? 1f : 0f;
         float keyBrake = (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) ? 1f : 0f;
 
-        Throttle = Mathf.Max(stickThrottle, keyThrottle);
+        Throttle = forcedThrottle >= 0f ? Mathf.Clamp01(forcedThrottle) : Mathf.Max(stickThrottle, keyThrottle);
         Brake = Mathf.Max(stickBrake, keyBrake);
     }
 
