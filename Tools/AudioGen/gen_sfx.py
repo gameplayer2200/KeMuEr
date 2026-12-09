@@ -74,83 +74,9 @@ def circular_noise(shape, n):
 
 
 def engine_loop():
-    """小排量汽油机（教练车）的行驶音，2 秒无缝循环。第三版：提亮、去轰。
+    """引擎音，2 秒无缝循环。
 
-    用户反馈两版都「闷」「轰」，所以这版按「闷=没有高频、轰=低频堆太厚」两头一起改：
-
-      - 基频抬到 72 Hz（2 秒 144 个周期，整数），播放音高收窄到 0.85~1.50
-        → 怠速点火频率 61 Hz、最高 108 Hz（约 1200~3200 rpm 的教练车）
-      - 1 次谐波单独压到 0.19 倍：低音鼓一样的「轰」基本来自基频，
-        真正给「汽油机」音色的是 2~8 次谐波（144~576 Hz）
-      - 四个共振峰搬到 220 / 700 / 1600 / 3200 Hz，前两个宽、后两个窄：
-        旧的 370 Hz 单一窄峰是「闷罐」的来源
-      - 加「气门声」：每次点火 4 ms 的 1.5~7 kHz 衰减噪声，电平 0.10，
-        这一层几乎不增加低频，但会把整体从闷变脆
-      - 气流噪声抬到 300~4000 Hz、电平 0.14
-      - 最后 60 Hz 高通 + 轻微软削波，把 60 Hz 以下的次低频直接砍掉
-
-    目标是频谱重心落在 450~650 Hz、120 Hz 以下低于 12%、2 kHz 以上超过 8%。
-    """
-    n = 2 * SR
-    t = np.arange(n) / SR
-    f0 = 72.0                       # 2 秒窗口正好 144 个周期，循环无缝
-
-    def formant(f):
-        return (1.0
-                + 0.90 * np.exp(-((f - 220.0) / 260.0) ** 2)
-                + 0.55 * np.exp(-((f - 700.0) / 420.0) ** 2)
-                + 0.32 * np.exp(-((f - 1600.0) / 600.0) ** 2)
-                + 0.20 * np.exp(-((f - 3200.0) / 900.0) ** 2))
-
-    harm = np.zeros_like(t)
-    for k in range(1, 26):
-        f = k * f0
-        if f > 8000.0:
-            break
-        # 低阶单独压：k=1 只有 0.19，k=2 以上迅速回到正常
-        base = formant(f) / (k ** 0.72)
-        base *= (k / (k + 2.6)) ** 1.35
-        if k % 2 == 0:
-            base *= 1.15                       # 四缸四冲程：每转两次点火，偶次更重
-        harm += base * np.sin(2 * np.pi * f * t + (k * 2.1) % (2 * np.pi))
-    harm /= np.sqrt((harm ** 2).mean())
-
-    # 气流声：宽带，带一点转速起伏
-    air = circular_noise(lambda f: band(f, 300.0, 4000.0, order=3) *
-                         (0.55 + 0.45 * np.exp(-((f - 1100.0) / 1200.0) ** 2)), n)
-    air /= np.sqrt((air ** 2).mean())
-    flutter = 1.0 + 0.07 * np.sin(2 * np.pi * f0 * t) + 0.03 * np.sin(2 * np.pi * 12.0 * t)
-    air *= flutter
-
-    # 气门/机械「嗒」：每个点火周期一次 4 ms 衰减噪声，再带通到 1.5~7 kHz
-    tick_n = np.arange(n) / SR
-    period = 1.0 / f0
-    phase = np.mod(tick_n, period)
-    env = np.exp(-phase / 0.004)
-    tick = rng.normal(0, 1, n) * env
-    tick = fft_filter(tick, lo=1500.0, hi=7000.0, order=2)
-    tick /= np.sqrt((tick ** 2).mean())
-
-    sig = 0.86 * harm + 0.14 * air + 0.10 * tick
-    sig /= np.sqrt((sig ** 2).mean())
-
-    # 存在感搁架：1~5 kHz 抬一点、200~300 Hz 的「罐子味」压一点
-    freqs = np.fft.rfftfreq(n, 1.0 / SR)
-    shape = (1.0 + 0.55 * np.exp(-((freqs - 2600.0) / 1600.0) ** 2)
-             - 0.22 * np.exp(-((freqs - 250.0) / 180.0) ** 2))
-    sig = np.fft.irfft(np.fft.rfft(sig) * shape, n)
-
-    sig = fft_filter(sig, lo=60.0, order=2)              # 砍掉 60 Hz 以下的次低频
-    sig /= np.sqrt((sig ** 2).mean())
-    sig = np.tanh(0.55 * sig) / np.tanh(0.55)            # 只留一点排气毛边，别削出方波
-    sig *= 1.0 + 0.02 * np.sin(2 * np.pi * 3.0 * t)
-    save("engine_loop.wav", sig, peak_out=0.70)
-
-
-def engine_sport_loop():
-    """跑车引擎音，2 秒无缝循环（第四份素材，和教练车那版并存，可切换）。
-
-    教练车那版要「像」，这版要「好听」：点火频率抬到 96 Hz 起步（怠速约 2900 rpm），
+    只保留这一版：点火频率 96 Hz 起步（怠速约 2900 rpm），
     谐波一直排到 12 kHz，再加两层摩托车式的颗粒：
       - 2~6 次谐波的窄峰（排气主管），9 kHz 附近一层「金属哨音」当亮片
       - 不平衡点火的 growl：f0/2 的幅度调制，深度 0.16，给「突」的粗粒
@@ -211,7 +137,7 @@ def engine_sport_loop():
     sig /= np.sqrt((sig ** 2).mean())
     sig = np.tanh(1.15 * sig) / np.tanh(1.15)
     sig *= 1.0 + 0.02 * np.sin(2 * np.pi * 5.0 * t)
-    save("engine_sport_loop.wav", sig, peak_out=0.72)
+    save("engine_loop.wav", sig, peak_out=0.72)
 
 
 def wind_loop():
@@ -303,7 +229,6 @@ def horn():
 
 if __name__ == "__main__":
     engine_loop()
-    engine_sport_loop()
     wind_loop()
     skid_loop()
     brake_loop()

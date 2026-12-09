@@ -11,21 +11,17 @@ using UnityEngine;
 public class CarAudio : MonoBehaviour
 {
     [Header("音量")]
-    public float engineVolume = 0.22f;
+    public float engineVolume = 0.20f;
     public float windVolume = 0.14f;
     public float skidVolume = 0.18f;
     public float brakeVolume = 0.14f;
     public float reverseBeepVolume = 0.45f;
 
-    [Header("引擎型号")]
-    [Tooltip("勾上换成跑车引擎（engine_sport_loop），关掉是教练车（engine_loop）。运行期按 F5 也能切")]
-    public bool sportEngine = false;
-
     [Header("引擎音高")]
-    // 循环素材基频 60 Hz：0.68 → 约 41 Hz（≈1200 rpm 怠速），1.55 → 约 93 Hz（≈2800 rpm）
-    // 别往下压到 0.55：那样点火频率只剩 33 Hz，整段声音会塌成柴油机的低频轰鸣。
-    public float idlePitch = 0.85f;
-    public float maxPitch = 1.50f;
+    // 循环素材基频 96 Hz：0.75 → 72 Hz（≈2900 rpm 怠速），1.55 → 149 Hz（≈4300 rpm）
+    // 别往下压到 0.6 以下：点火频率掉进 60 Hz 以下，整段会塌成低频轰鸣。
+    public float idlePitch = 0.75f;
+    public float maxPitch = 1.55f;
     [Tooltip("松油门滑行时，引擎声还留多少（0 = 完全跟着油门）")]
     [Range(0f, 1f)] public float coastRev = 0.55f;
 
@@ -57,7 +53,7 @@ public class CarAudio : MonoBehaviour
         _car = GetComponent<CarController>();
         _input = GetComponent<CarInput>();
 
-        _engine = NewLoop(sportEngine ? "engine_sport_loop" : "engine_loop");
+        _engine = NewLoop("engine_loop");
         _wind = NewLoop("wind_loop");
         _skid = NewLoop("skid_loop");
         _brake = NewLoop("brake_loop");
@@ -105,28 +101,6 @@ public class CarAudio : MonoBehaviour
         src.volume = 0f;
         if (clip != null) src.Play();
         return src;
-    }
-
-    /// <summary>切换引擎型号：只换 clip 和音高区间，音源不打断，所以不会有爆音。</summary>
-    public void ApplyEngine(bool sport)
-    {
-        sportEngine = sport;
-        if (_engine == null) return;
-
-        var director = AudioDirector.Instance;
-        var clip = director != null ? director.LoadSfx(sport ? "engine_sport_loop" : "engine_loop") : null;
-        if (clip == null) return;
-
-        // 跑车素材基频 96 Hz，所以音高区间也换一套：0.75 → 72 Hz，1.55 → 149 Hz
-        idlePitch = sport ? 0.75f : 0.85f;
-        maxPitch = sport ? 1.55f : 1.50f;
-        engineVolume = sport ? 0.20f : 0.22f;
-
-        _engine.Stop();
-        _engine.clip = clip;
-        _engine.pitch = idlePitch;
-        _engine.Play();
-        Debug.Log("[音频] 引擎切换到 " + (sport ? "跑车" : "教练车"));
     }
 
     void OnConeKnocked(ConeKnock cone)

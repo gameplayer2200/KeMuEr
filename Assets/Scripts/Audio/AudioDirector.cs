@@ -234,14 +234,6 @@ public class AudioDirector : MonoBehaviour
     {
         if (_voice == null) return;
 
-        // F5 切引擎型号（教练车 / 跑车），演示时随手换，不用改 Inspector
-        if (Input.GetKeyDown(KeyCode.F5) && _carAudio != null)
-        {
-            SportEngine = !SportEngine;
-            PlayerPrefs.SetInt(PlayerPrefsSport, SportEngine ? 1 : 0);
-            _carAudio.ApplyEngine(SportEngine);
-        }
-
 #if UNITY_EDITOR
         if (Input.GetKeyDown(KeyCode.F9))
         {
@@ -269,10 +261,6 @@ public class AudioDirector : MonoBehaviour
 
     [System.NonSerialized] public bool muted;
 
-    public const string PlayerPrefsSport = "audio.sportEngine";
-    /// <summary>当前是不是跑车引擎（F5 切换，存在 PlayerPrefs 里）。</summary>
-    public static bool SportEngine;
-
     void LateUpdate()
     {
         EnsureCar();
@@ -290,10 +278,8 @@ public class AudioDirector : MonoBehaviour
         var controller = FindObjectOfType<CarController>();
         if (controller == null) return;
 
-        SportEngine = PlayerPrefs.GetInt(PlayerPrefsSport, 0) == 1;
         _carAudio = controller.gameObject.AddComponent<CarAudio>();
-        if (SportEngine) _carAudio.ApplyEngine(true);
-        Debug.Log("[音频] 车辆音效已挂到 " + controller.name + "（" + (SportEngine ? "跑车引擎" : "教练车引擎") + "）");
+        Debug.Log("[音频] 车辆音效已挂到 " + controller.name);
     }
 
     // ---------------- 字幕 ----------------
