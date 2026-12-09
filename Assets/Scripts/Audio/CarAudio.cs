@@ -20,8 +20,8 @@ public class CarAudio : MonoBehaviour
     [Header("引擎音高")]
     // 循环素材基频 96 Hz：0.75 → 72 Hz（≈2900 rpm 怠速），1.55 → 149 Hz（≈4300 rpm）
     // 别往下压到 0.6 以下：点火频率掉进 60 Hz 以下，整段会塌成低频轰鸣。
-    public float idlePitch = 0.75f;
-    public float maxPitch = 1.55f;
+    public float idlePitch = 0.88f;
+    public float maxPitch = 1.35f;
     [Tooltip("松油门滑行时，引擎声还留多少（0 = 完全跟着油门）")]
     [Range(0f, 1f)] public float coastRev = 0.55f;
 

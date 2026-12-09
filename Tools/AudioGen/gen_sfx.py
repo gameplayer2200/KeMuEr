@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """合成科目二项目需要的车辆音效，输出到 Assets/Resources/Audio/Sfx。
 
-全部程序化合成，不依赖任何外部素材，避免版权问题。
+除 engine_loop 外全部程序化合成，不依赖外部素材。
+engine_loop.wav 现在是外部素材（汽车内部驾驶.mp3 → Tools/AudioGen/loop_from_mp3.py），
+默认不动它；确实要回到合成版时设环境变量 REGEN_ENGINE=1 再跑。
 运行： python Tools/AudioGen/gen_sfx.py
 """
 import os
@@ -227,8 +229,20 @@ def horn():
     save("horn.wav", x * env)
 
 
+def should_regen_engine():
+    import sys
+    if os.environ.get("REGEN_ENGINE") == "1":
+        return True
+    path = os.path.join(OUT, "engine_loop.wav")
+    if not os.path.exists(path):
+        return True
+    print("跳过 engine_loop.wav：现在是外部素材（见 音频系统说明.md）；要合成版设 REGEN_ENGINE=1", file=sys.stderr)
+    return False
+
+
 if __name__ == "__main__":
-    engine_loop()
+    if should_regen_engine():
+        engine_loop()
     wind_loop()
     skid_loop()
     brake_loop()
