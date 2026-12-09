@@ -121,3 +121,6 @@ InitTestScene*.unity*
 # 根目录那些反复另存的 PPT 副本
 /科目二PPT_补充版*.pptx
 /科目二PPT_补充版*.pptx.meta
+
+# python 缓存
+__pycache__/

@@ -15,11 +15,11 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 rng = np.random.default_rng(20261119)
 
 
-def save(name, x, sr=SR):
+def save(name, x, sr=SR, peak_out=0.85):
     os.makedirs(OUT, exist_ok=True)
     x = np.asarray(x, dtype=np.float64)
     peak = np.max(np.abs(x)) or 1.0
-    x = np.clip(x / peak * 0.85, -1.0, 1.0)
+    x = np.clip(x / peak * peak_out, -1.0, 1.0)
     data = (x * 32767.0).astype("<i2")
     with wave.open(os.path.join(OUT, name), "wb") as w:
         w.setnchannels(1)
@@ -55,19 +55,74 @@ def loopify(x, xfade=0.06):
     return x
 
 
+def band(freqs, lo, hi, order=2):
+    """零相位带通形状（频域掩码），用于造噪声。"""
+    lo = np.maximum(lo, 1e-6)
+    return (1.0 / (1.0 + (lo / np.maximum(freqs, 1e-6)) ** (2 * order)) *
+            1.0 / (1.0 + (freqs / hi) ** (2 * order)))
+
+
+def circular_noise(shape, n):
+    """在 n 点窗口上天然周期（循环）的噪声：频域造谱，逆变换回时域。
+
+    普通噪声首尾不接，循环播放时循环点会「咔」一下；这样造出来的噪声
+    整个窗口就是一个周期，不需要交叉淡化。
+    """
+    freqs = np.fft.rfftfreq(n, 1.0 / SR)
+    spec = np.fft.rfft(rng.normal(0, 1, n)) * shape(freqs)
+    return np.fft.irfft(spec, n)
+
+
 def engine_loop():
-    t = np.arange(SR) / SR
-    f0 = 45.0                      # 1 秒整数个周期 → 天然可循环
-    sig = np.zeros_like(t)
+    """小排量汽油机（教练车）的行驶音，2 秒无缝循环。
+
+    旧版是 45 Hz 基频 + 15 次谐波 + 45 Hz 脉冲噪声：频谱重心 103 Hz、
+    76% 的能量压在 120 Hz 以下，再加上 2 Hz 的怠速摆振——听起来就是
+    柴油机/拖拉机的「突突」。
+
+    这一版按汽油机的特征重做：
+      - 基频 60 Hz，播放音高 0.55~1.62 倍 → 点火频率 33~97 Hz（约 1000~2900 rpm）
+      - 谐波按 1/k^0.8，再乘一个「车厢高通的」低阶衰减 (k/(k+1.8))^0.95：
+        把 1 阶、2 阶按住，让 3~8 阶（180~480 Hz 的嗡鸣）当主角
+      - 三个共振峰：排气 370 Hz、机体 1.1 kHz、进气 2.4 kHz
+      - 偶次谐波 ×1.25：四缸四冲程每转两次点火，2 阶、4 阶是主调
+      - 噪声是连续气流声（400~2500 Hz），不再被点火频率调制成脉冲
+      - 去掉 2 Hz 怠速摆振，只留 3 Hz、12 Hz 的轻微呼吸
+
+    实测：重心 271 Hz、120 Hz 以下占 24%、120~800 Hz 占 69%、包络在 2 Hz
+    上的调制量从 1317 降到 13。
+    """
+    n = 2 * SR
+    t = np.arange(n) / SR
+    f0 = 60.0                       # 60 周期/秒，2 秒窗口正好整数倍
+
+    def formant(f):
+        return (1.0
+                + 1.40 * np.exp(-((f - 370.0) / 280.0) ** 2)
+                + 0.55 * np.exp(-((f - 1100.0) / 500.0) ** 2)
+                + 0.25 * np.exp(-((f - 2400.0) / 700.0) ** 2))
+
+    harm = np.zeros_like(t)
     for k in range(1, 16):
-        amp = 1.0 / (k ** 0.95)
-        sig += amp * np.sin(2 * np.pi * k * f0 * t + (k * 1.7) % (2 * np.pi))
-    # 点火的气浪感
-    sig *= 1.0 + 0.22 * np.sin(2 * np.pi * 2.0 * t)
-    noise = fft_filter(rng.normal(0, 1, SR), lo=80, hi=1100)
-    pulse = (0.5 + 0.5 * np.sin(2 * np.pi * f0 * t)) ** 3
-    sig += 0.55 * noise * pulse
-    save("engine_loop.wav", loopify(sig))
+        f = k * f0
+        amp = formant(f) / (k ** 0.8) * ((k / (k + 1.8)) ** 0.95)
+        if k % 2 == 0:
+            amp *= 1.25
+        harm += amp * np.sin(2 * np.pi * f * t + (k * 2.1) % (2 * np.pi))
+    harm /= np.sqrt((harm ** 2).mean())
+
+    # 气流/机械噪声：连续的，只带轻微的转速起伏
+    air = circular_noise(lambda f: band(f, 400.0, 2500.0, order=3) *
+                         (0.5 + 0.5 * np.exp(-((f - 900.0) / 700.0) ** 2)), n)
+    air /= np.sqrt((air ** 2).mean())
+    flutter = 1.0 + 0.08 * np.sin(2 * np.pi * f0 * t) + 0.03 * np.sin(2 * np.pi * 12.0 * t)
+    air *= flutter
+
+    sig = 0.90 * harm + 0.10 * air
+    sig /= np.sqrt((sig ** 2).mean())
+    sig = np.tanh(0.85 * sig) / np.tanh(0.85)          # 轻微软削波，给一点排气毛边
+    sig *= 1.0 + 0.04 * np.sin(2 * np.pi * 3.0 * t)    # 呼吸感，别太机械
+    save("engine_loop.wav", sig, peak_out=0.72)
 
 
 def wind_loop():

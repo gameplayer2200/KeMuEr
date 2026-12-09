@@ -18,8 +18,10 @@ public class CarAudio : MonoBehaviour
     public float reverseBeepVolume = 0.45f;
 
     [Header("引擎音高")]
-    public float idlePitch = 0.55f;
-    public float maxPitch = 1.62f;
+    // 循环素材基频 60 Hz：0.68 → 约 41 Hz（≈1200 rpm 怠速），1.55 → 约 93 Hz（≈2800 rpm）
+    // 别往下压到 0.55：那样点火频率只剩 33 Hz，整段声音会塌成柴油机的低频轰鸣。
+    public float idlePitch = 0.68f;
+    public float maxPitch = 1.55f;
     [Tooltip("松油门滑行时，引擎声还留多少（0 = 完全跟着油门）")]
     [Range(0f, 1f)] public float coastRev = 0.55f;
 
