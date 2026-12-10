@@ -17,6 +17,8 @@ public class PauseMenu : MonoBehaviour
     bool _paused;
     int _sel;
     float _holdGreen;
+    float _axisLatch;          // 摇杆一格一格挪，别让模拟量抖动带着光标乱飞
+    bool _axisArmed = true;
 
     /// <summary>暂停中。场景里的 HUD / 提示条要据此让位，不然暂停面板下面还压着一堆字。</summary>
     public static bool IsPaused { get; private set; }
@@ -110,10 +112,21 @@ public class PauseMenu : MonoBehaviour
         float axis = 0f;
         try { axis = Input.GetAxisRaw("Stick Y"); } catch { axis = 0f; }
 
-        if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S) || axis < -0.55f)
+        if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
             _sel = (_sel + 1) % Labels.Length;
-        if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) || axis > 0.55f)
+        if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
             _sel = (_sel + Labels.Length - 1) % Labels.Length;
+
+        // 摇杆：往上推是负值；一格要等 0.26 秒、且必须回中一次才会走下一格
+        if (Mathf.Abs(axis) < 0.30f) _axisArmed = true;
+        if (_axisLatch > 0f) _axisLatch -= Time.unscaledDeltaTime;
+        else if (_axisArmed && Mathf.Abs(axis) > 0.55f)
+        {
+            if (axis > 0f) _sel = (_sel + 1) % Labels.Length;
+            else _sel = (_sel + Labels.Length - 1) % Labels.Length;
+            _axisLatch = 0.26f;
+            _axisArmed = false;
+        }
 
         // 直接按三个键也能动作，不用先挪光标
         if (Input.GetKeyDown(KeyCode.R) || JoyDown(_btnRed)) { Choose(1); return; }
@@ -220,12 +233,15 @@ public class PauseMenu : MonoBehaviour
         UiKit.Label(new Rect(b2.x, b2.yMax + 5f, half, 18f), "放弃这一局", UiKit.T2, UiKit.InkSoft, TextAnchor.MiddleCenter);
 
         // 键位提示：键帽 + 说明，和主菜单同一套
+        // 键位提示：键帽 + 说明，和主菜单同一套。手柄四个键都用来开车，所以这里写死它的复用规则。
         float ky = card.y + h - 34f;
-        float kw = UiKit.Keys(card.x + px, ky, new[] { "↑ ↓" }, "选择",
+        float kw = UiKit.Keys(card.x + px, ky, new[] { "↑ ↓", "摇杆" }, "选择",
                               UiKit.PaperSunk, UiKit.InkMid, UiKit.Hair, UiKit.InkSoft);
-        kw += UiKit.Keys(card.x + px + kw + 16f, ky, new[] { "回车", "绿键" }, "确认",
-                         UiKit.PaperSunk, UiKit.InkMid, UiKit.Hair, UiKit.InkSoft) + 16f;
-        UiKit.Keys(card.x + px + kw, ky, new[] { "Esc" }, "继续",
+        kw += UiKit.Keys(card.x + px + kw + 14f, ky, new[] { "绿键" }, "确认",
+                         UiKit.PaperSunk, UiKit.InkMid, UiKit.Hair, UiKit.InkSoft) + 14f;
+        kw += UiKit.Keys(card.x + px + kw, ky, new[] { "红键" }, "重开",
+                         UiKit.PaperSunk, UiKit.InkMid, UiKit.Hair, UiKit.InkSoft) + 14f;
+        UiKit.Keys(card.x + px + kw, ky, new[] { "黄键" }, "返回主菜单",
                    UiKit.PaperSunk, UiKit.InkMid, UiKit.Hair, UiKit.InkSoft);
     }
 }

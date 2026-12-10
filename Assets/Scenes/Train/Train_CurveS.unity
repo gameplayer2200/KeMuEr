@@ -2962,7 +2962,7 @@ GameObject:
   - component: {fileID: 571631998}
   - component: {fileID: 571631997}
   - component: {fileID: 571631996}
-  - component: {fileID: 571631995}
+  - component: {fileID: 571631999}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2985,20 +2985,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2143068290}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &571631995
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 571631993}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f0411f98119698a4a8c8b79e512da455, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  menuScene: Menu
-  showHint: 1
 --- !u!114 &571631996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3077,6 +3063,20 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &571631999
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 571631993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 993eb0d563159d24995f0603d8e3bb31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  menuScene: Menu
+  holdToOpen: 1.2
 --- !u!1 &576043391
 GameObject:
   m_ObjectHideFlags: 0
@@ -7689,6 +7689,13 @@ MonoBehaviour:
   bodyHalfWidth: 0.656
   bodyHeight: 1.55
   bodyHalfLength: 1.7600001
+  slopePhysics: 1
+  gravityAccel: 9.81
+  slopeGravityScale: 1.2
+  slopeRollingScale: 0.4
+  clutchLaunchAssist: 1
+  clutchReserveMax: 0.9
+  clutchAssistScale: 0.8
   rampMask:
     serializedVersion: 2
     m_Bits: 512
@@ -7797,6 +7804,9 @@ MonoBehaviour:
   invertThrottle: 0
   useJoystick: 1
   calibrateSeconds: 0.4
+  forcedThrottle: -1
+  forcedSteer: -2
+  forcedBrake: -1
   scanHoldSeconds: 1.5
 --- !u!4 &1539649979
 Transform:

@@ -674,7 +674,7 @@ public static class UiKit
                            float rightColW = 0f)
     {
         int radius = R;
-        bool filled = primary && !locked;
+        bool filled = hot && !locked;      // 谁被选中谁实心橙；primary 只表示这是主操作，不再常亮
 
         Color fill = filled ? (hot ? ConeHi : Cone)
                    : locked ? PaperSunk

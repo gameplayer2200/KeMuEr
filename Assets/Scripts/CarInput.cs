@@ -53,6 +53,8 @@ public class CarInput : MonoBehaviour, IDrivingInput
     public float forcedThrottle = -1f;
     [Tooltip("测试用：>= -1 时方向固定为该值（-1..1），正常玩保持 -2。")]
     public float forcedSteer = -2f;
+    [Tooltip("测试用：>=0 时刹车固定为该值（自动化冒烟测试用，正常玩保持 -1）。")]
+    public float forcedBrake = -1f;
 
     [Header("按键扫描")]
     [Tooltip("长按切视角键多久进入扫描模式")]
@@ -350,7 +352,7 @@ public class CarInput : MonoBehaviour, IDrivingInput
         float keyBrake = (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) ? 1f : 0f;
 
         Throttle = forcedThrottle >= 0f ? Mathf.Clamp01(forcedThrottle) : Mathf.Max(stickThrottle, keyThrottle);
-        Brake = Mathf.Max(stickBrake, keyBrake);
+        Brake = forcedBrake >= 0f ? Mathf.Clamp01(forcedBrake) : Mathf.Max(stickBrake, keyBrake);
     }
 
     bool TryAxis(string axisName, out float value)

@@ -87,6 +87,7 @@ public class GameMenu : MonoBehaviour
     int _fadeFrames;
     string _pendingScene;
     float _stickLatch;
+    bool _stickArmed = true;   // 摇杆必须回中才算下一次，按住不连跳
 
     void Awake()
     {
@@ -131,11 +132,14 @@ public class GameMenu : MonoBehaviour
 
         float axis = 0f;
         try { axis = Input.GetAxisRaw("Stick Y"); } catch { axis = 0f; }
-        bool stickDown = axis < -0.55f, stickUp = axis > 0.55f;
-        if (_stickLatch <= 0f)
+        // 这块板的 Stick Y：往上推是负值（和 CarInput 里 invertThrottle 是同一件事），
+        // 所以「轴值小于 0 = 往上」。之前写反了，主菜单才会「往上拨却往下走」。
+        bool stickUp = axis < -0.55f, stickDown = axis > 0.55f;
+        if (Mathf.Abs(axis) < 0.30f) _stickArmed = true;     // 回中后重新上膛
+        if (_stickLatch <= 0f && _stickArmed)
         {
-            if (stickDown) { dir = 1; _stickLatch = 0.22f; }
-            else if (stickUp) { dir = -1; _stickLatch = 0.22f; }
+            if (stickUp) { dir = -1; _stickLatch = 0.26f; _stickArmed = false; }
+            else if (stickDown) { dir = 1; _stickLatch = 0.26f; _stickArmed = false; }
         }
         _stickLatch -= Time.deltaTime;
 
@@ -298,7 +302,7 @@ public class GameMenu : MonoBehaviour
 
             // 右侧状态胶囊的颜色按语义给：推荐=橙、已达标=绿、锁住/未练=灰
             Color? tint;
-            if (it.primary && !it.locked) tint = Color.white;
+            if (it.primary && !it.locked) tint = _sel == i ? Color.white : UiKit.Cone;
             else if (it.right == "推荐") tint = UiKit.Cone;
             else if (!string.IsNullOrEmpty(it.right) && it.right.EndsWith("分")) tint = UiKit.Pass;
             else tint = UiKit.InkSoft;

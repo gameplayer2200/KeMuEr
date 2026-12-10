@@ -38751,6 +38751,13 @@ MonoBehaviour:
   bodyHalfWidth: 0.656
   bodyHeight: 1.55
   bodyHalfLength: 1.7600001
+  slopePhysics: 1
+  gravityAccel: 9.81
+  slopeGravityScale: 1.2
+  slopeRollingScale: 0.4
+  clutchLaunchAssist: 1
+  clutchReserveMax: 0.9
+  clutchAssistScale: 0.8
   rampMask:
     serializedVersion: 2
     m_Bits: 512
@@ -38838,6 +38845,9 @@ MonoBehaviour:
   invertThrottle: 1
   useJoystick: 1
   calibrateSeconds: 0.4
+  forcedThrottle: -1
+  forcedSteer: -2
+  forcedBrake: -1
   scanHoldSeconds: 1.5
 --- !u!4 &1791813735
 Transform:

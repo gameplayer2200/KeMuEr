@@ -455,7 +455,7 @@ public static class Km2TrainingBuilder
         chase.target = car.transform;
         chase.chaseOffset = new Vector3(0f, 6.5f, -10.5f);
         chase.lookHeight = 2.2f;
-        camGO.AddComponent<BackToMenu>();
+        camGO.AddComponent<PauseMenu>();   // 场内暂停：Esc / 长按绿键 1.2 秒
 
         var dirGO = new GameObject("KM2_Director");
         dirGO.transform.SetParent(c.root, false);
