@@ -1,0 +1,116 @@
+===== 科目二_技术报告.docx
+[P0] MET4332K　互动游戏开发专题　·　单元末评核（EA）
+[P1] 《科目二》
+[P2] 自定义控制器 · 考场的可玩化
+[P3] 技术实作报告（Technical Implementation Report）
+[P4] 交付成果 B　/　2026 年 12 月　/　香港知专设计学院（LWL）游戏及动画高级文凭
+[P5] 组员：丁晓铭 250433319　·　赵祉寒 250441774　·　陈屹航 250446063　·　方杉泰 250444229
+[P6] 技术方向：自定义游戏控制器 / 硬件互动（Custom Game Controller & Hardware Interaction）
+[P7] 项目仓库：github.com/gameplayer2200/KeMuEr　·　引擎：Unity 2022.3.62f3c1（URP）
+[P8] <Heading1> 1　团队信息与贡献明细表
+[P9] 四人小组，按模块分工：控制器与车辆一条线、场景与考点一条线、幻灯片与文案一条线、音频与界面一条线。下表的分工与占比按仓库提交记录（文件、行数、关键模块）加权整理，组内确认后为最终值。
+[P10] <Heading2> 1.1　组员分工
+[TABLE 11]
+  R0: 组员 | 学号 | 负责模块 | 主要交付物
+  R1: 丁晓铭 | 250433319 | 车辆物理与输入、路线与流程、工程整合 | CarController / CarInput / ControlProfile、Km2RouteDirector、BuildPlayer
+  R2: 赵祉寒 | 250441774 | 幻灯片与教学关文案、演示视频 | PPT 13 页母版、TutorialDirector 文案表、4 分 06 秒录屏与压制
+  R3: 陈屹航 | 250446063 | 场景搭建、考点布置、模型与材质 | L1_Tutorial / Km2_Exam 场景、RoadsideDecorator、Tripo 模型导入
+  R4: 方杉泰 | 250444229 | 语音与音效、界面与结算、自检脚本 | AudioDirector / CarAudio、gen_voice.py、HUD 与结算、四套 SmokeTest
+[P13] <Heading2> 1.2　贡献明细表
+[TABLE 14]
+  R0: 组员 | 占比 | 个人任务摘要
+  R1: 丁晓铭 | 30% | 把「摇杆决定转向」做成运动学自行车模型：转向角 0.12 s 一阶滤波、速度与挡位耦合、手刹锁止与熄火判定；设计输入层抽象（IDrivingInput），使键盘、手柄、四键板共用一套车辆代码；实现五考点路线状态机（到点、停稳、判定、推进）与「教学完成即开考」的事件接线。
+  R2: 赵祉寒 | 25% | 重写教学关：从 A/B 路点改成 6 步按键教学，每一步读真实状态（挡位、手刹、油门、方向、视角、倒挡）；完成 13 页幻灯片的技术文案、代码截图与版式；录制并压制 4 分 06 秒演示视频（1.36 GB → 22 MB）。
+  R3: 陈屹航 | 25% | 搭建考场场景：五个考点复用园区现有道路与模型，新增两根库位标线与停止线；调整拱桥坡度使坡道项目可爬；处理道路、建筑、锥桶、停放车辆的材质与光照一致性。
+  R4: 方杉泰 | 20% | 离线合成 20 条语音（微软中文神经音色，−4% 语速）与 10 段程序化音效（引擎、风噪、打滑、换挡、手刹、撞击、锥桶、倒车提示、喇叭）；实现运行时音频总线（不改场景文件）、底部字幕与音效自动压低；重做菜单 / HUD / 暂停 / 结算四套界面；编写四套 Play 模式自检并接入提交门禁。
+[P16] <Heading1> 2　系统架构与子系统深度剖析
+[P17] <Heading2> 2.1　核心逻辑与工作流程
+[P18] <Heading3> 2.1.1　四层架构：依赖只往下走
+[P19] 整个工程按「输入 → 车辆 → 流程 → 表现」四层组织。上层的公开方法只被下层调用，反向通信只走两个静态事件，所以表现层可以整层摘掉而不影响判定——四套自检就是直接调用流程层，不模拟按键、不等动画。
+[TABLE 20]
+  R0: 层 | 关键文件 | 职责 | 对下依赖
+  R1: 输入层 | CarInput · ControlProfile · CarInputMap | 摇杆四键 → Steer / Throttle / Brake / Handbrake 与动作事件；三套按键预设 + 现场扫描重绑 | 无
+  R2: 车辆层 | CarController · ChaseCamera · IDrivingFeedback | 运动学自行车模型：速度、车头朝向、挡位、手刹；SetDrivingInput(null) 即冻结 | 输入层
+  R3: 流程层 | Km2RouteDirector · TutorialDirector · OffTrackResetter · Km2BayJudge | 五项阶段推进、判定调用、出界回退、结算与重开 | 车辆层
+  R4: 表现层 | HUD · AudioDirector · CarAudio · Km2Records | 字幕与仪表、引擎与环境声、成绩单与历史记录 | 流程层
+[P22] <Heading3> 2.1.2　一局的生命周期（状态机）
+[P23] 一局只有两种稳态：教学与考试。两者共用同一张地图、同一辆车、同一套物理；区别只在「谁在推进阶段」。
+[P24] <ListBullet> 教学态：TutorialDirector 按 Steps 表逐条推进，每条读车辆真实状态，满足即发 CarAction、播该步语音。
+[P25] <ListBullet> 切换：最后一步完成 → 抛 TutorialDirector.Completed（静态事件）→ Km2RouteDirector.OnTutorialCompleted 接住，若 teleportOnTutorialComplete 为真则把车摆到 examStart 并 BeginExam()，不等语音播完。
+[P26] <ListBullet> 考试态：五项按顺序推进，每项要求「到点 + 停稳 + 判定（够格才推进）」，途中碰倒锥桶扣分、出界回退 3 秒。
+[P27] <ListBullet> 结算态：Finish() 记录用时与锥桶数、把输入源摘掉（车停住但 HUD/语音/按键仍工作）、出成绩单；「重开本关」与「返回菜单」都从结算页走。
+[P28] 两个事件的订阅都放在 OnEnable、退订放在 OnDisable，避免域重载或场景切换后留下悬挂委托——这是自检脚本踩过的坑之一。
+[P29] <Heading3> 2.1.3　数据流一条线
+[P30] 物理量（摇杆 X/Y、四个键）→ CarInput 归一化成游戏内变量（steerAngle −35°~+35°、throttle 0~1、brake 0~1、gear R/N/1、handbrake 布尔）→ CarController 每帧积分出位姿 → 流程层用位姿做判定（Km2BayJudge 纯函数、ConeKnock 事件）→ 表现层订阅结果出字幕、音效与成绩单。
+[P31] 物理输入 → CarInput(Steer/Throttle/Brake/Handbrake) → CarController(位姿/速度/挡位)
+        → Km2RouteDirector(阶段/判定/计时/锥桶) → HUD · AudioDirector · Km2Records
+[P32] <Heading2> 2.2　数据结构与优化
+[P33] 科目二对帧率要求不高（最高 20 km/h），但对「每帧都跑」的三件事很挑：判定、HUD、回退采样。下面的取舍都围绕一件事：不在这三条路径上分配内存、不做线性扫描。
+[TABLE 34]
+  R0: 结构 / 做法 | 用在哪 | 复杂度与收益
+  R1: 环形缓冲（List + 头丢尾加） | OffTrackResetter 回退采样 | 每帧 1 次入队、超出 5 秒从表头出队；窗口 ≈ 300 个点、约 7 KB，内存恒定
+  R2: 纯函数判定 | Km2BayJudge.Evaluate | 输入位姿与库位，输出四条布尔 + 余量；HUD 每帧调用也无副作用，便于单测
+  R3: 静态事件代替轮询 | TutorialDirector.Completed、ConeKnock.Knocked | 锥桶倒了抛一次，判分与音效各订阅一次；没有 Update 里遍历锥桶
+  R4: 启动一次性加载资源 | AudioDirector | 30 个 clip 进字典，切阶段只换 key；场景文件里不挂 AudioSource，0 次运行时磁盘 IO
+  R5: 样式缓存 + 复用字符串 | HUD / 结算页 | GUIStyle 按 (字号, 颜色, 加粗, 对齐) 缓存；速度、用时按帧写进复用 buffer，零堆分配
+  R6: 预设 + 扫描重绑 | ControlProfile / CarInput | 按键只在数据里出现一次；现场扫 4 个键即重绑，换一台电脑不用改代码
+[P36] 实测口径：HUD 每帧 0 次堆分配；判定每帧 1 次、常数级；音频 30 个资源启动时一次性加载；回退采样窗口 5 秒、约 300 个点。这些数字都来自代码路径，不是估值。
+[P37] <Heading2> 2.3　自小型专案的演进历程
+[P38] mini project 只证明「这块纸板控制器能玩」：一辆能开的车、一块空地、一个「进入半径就算过」的标记点。EA 要把它变成一个能考完五项、能结算、能重来的完整考试，主要增量有三处。
+[TABLE 39]
+  R0: 维度 | mini project | 本次 EA | 为什么改
+  R1: 判定 | 进入半径 4.5 m 即通过 | 四角线内 + 摆正 ≤8° + 停稳 ≤0.42 m/s 持续 0.6 s + 挂过倒挡 | 半径判定把「贴着库边蹭进去」也算过，和科目二的考核点不符
+  R2: 闭环 | 单关，跑完停在原地 | 教学 → 五项 → 结算 → 重来；出界退回 3 秒前 | 没有结算就没有「这一局」；重开一局太贵，所以用时间回退保惩罚
+  R3: 协作 | 一份场景 + 一个大脚本 | 输入/流程/表现三层拆开；按键进预设、音频不进场景、判定纯函数 | 四个人改同一份工程，最怕场景冲突与隐式依赖
+  R4: 验证 | 手动点着看 | 编译门禁（0 error / 0 warning）+ 四套真进 Play 的自检 | 编译通过 ≠ 跑得起来；资源没打进包、组件没挂上，编译都不会拦
+[P41] <Heading1> 3　用户与整合手册
+[P42] <Heading2> 3.1　安装与设定指南
+[P43] <Heading3> 3.1.1　硬件
+[P44] 控制器由一块 160 × 90 × 6 mm 的三层瓦楞纸板面板、欣薇 X1K4 摇杆模组（PS2 双轴 + 4 键 + 下压）、Arduino Pro Micro（ATmega32U4）组成；另加两颗指示灯（R 档红、1 档绿）与一只 coin 型震动马达。
+[P45] 固件插上电脑即被认成标准 HID Gamepad，不装驱动、不走串口。上电先采样 2 秒取均值写 EEPROM 当零点（PS2 摇杆中位漂移 ±10%），再做死区与径向归一化、八点滑动平均与 20 ms 按键去抖，最后映射到 ±35°。
+[P46] <Heading3> 3.1.2　软件
+[P47] <ListBullet> Unity 2022.3.62f3c1（URP），打开仓库根目录的 KeMuEr 工程。
+[P48] <ListBullet> 主场景：Assets/Scenes/Km2_Exam.unity（教学关在同一场景内，由 TutorialDirector 驱动）。
+[P49] <ListBullet> 按 Play 即从主菜单开始；手柄未接时可用键盘代打（见 3.2 操作表）。
+[P50] <Heading3> 3.1.3　自检命令
+[P51] 提交前跑两条命令即可复现验证结论，失败会返回非 0 退出码：
+[P52] Unity.exe -batchmode -quit -projectPath <工程> -executeMethod AudioSmokeTest.RunResources
+Unity.exe -batchmode -quit -projectPath <工程> -executeMethod FlowSmokeTest.Batch
+[P53] 另有 BayJudgeSmokeTest（侧方停车判定链路）与 ExamRulesSmokeTest（坡道定点、压线、成绩册），可从编辑器菜单「科目二/…」单独触发。
+[P54] <Heading2> 3.2　用户操作与互动指南
+[TABLE 55]
+  R0: 输入 | 功能 | 游戏内变量 / 状态
+  R1: 摇杆 X | 方向盘 | steerAngle −35°~+35°，死区 8%，0.12 s 一阶滤波
+  R2: 摇杆 Y | 油门 / 刹车（同一根轴两头用） | throttle / brake，0~1
+  R3: 绿键 | 前进挡（1 挡） | gear = 1，绿灯亮
+  R4: 红键 | 倒挡（R 挡） | gear = R，红灯亮
+  R5: 黄键 | 手刹（锁止，再按释放） | handbrake 布尔；锁着踩油门 → 不走 + 抖
+  R6: 蓝键 | 切换视角 | 跟车 / 俯视两档
+  R7: 键盘 | 代打 | W/S 油门刹车 · A/D 方向 · E 前进 · R 倒挡 · 空格手刹 · Q 视角
+[P57] 一局的走法：主菜单选「新手教学」→ 按提示完成 6 步按键 → 自动进入考试第一项 → 依次通过倒车入库、侧方停车、坡道定点、直角转弯、曲线行驶 → 停在成绩单上 → 按提示重开本关或返回菜单。
+[P59] 图 1　主菜单：左为考场招牌与操作提示，中为五项达标进度，右为关卡列表（新手教学为首选）
+[P61] 图 2　考试 HUD：左上任务卡（第 x/5 项、用时、距离），右上仪表（速度、挡位、手刹、成绩、用时），底部按键条与字幕（截图为自检强制进入第一项时的状态）
+[P63] 图 3　结算页：冻结车辆后出成绩单，逐项列出通过/未完成与扣分，底部两个去向（截图为自检强制结算，故科目进度显示为未完成）
+[P64] <Heading1> 4　已知限制与后续
+[P65] <ListBullet> X1K4 是 8 位 ADC（0~1023），「轻推 3%」这类细腻操作会掉精度；要更细可换 12 位 ADC 的 Pico。
+[P66] <ListBullet> 模组无力反馈，方向盘回正力矩只能靠弹簧近似；coin 马达只能表达「有没有」，说不出「多强」。
+[P67] <ListBullet> 坡道沿用园区拱桥（12–15°），比真实考场 6.8° 陡一倍，坡道项目要重新标定。
+[P68] <ListBullet> 库宽 2.62 m、压线是否判罚、车头是否必须朝外，三项仍待组内决定。
+[P69] <ListBullet> 语音是离线合成（微软中文神经音色，−4% 语速），不是实时 TTS：换台词要重新跑 Tools/AudioGen/gen_voice.py。
+[P70] <Heading1> 附录 A　验证记录
+[TABLE 71]
+  R0: 验证项 | 覆盖内容 | 结果
+  R1: 编译门禁 | Unity 2022.3.62f3c1，全工程 C# 编译 | 0 error / 0 warning
+  R2: AudioSmokeTest | 30 个音频资源逐个 Resources.Load 查非静音与时长；进 Play 确认总线、语音、车辆音效、错误 0 条 | 全部通过
+  R3: FlowSmokeTest | 开考 → 强制结算逐项断言：车能不能开、冻结是否生效、用时与锥桶是否落账 | 通过
+  R4: BayJudgeSmokeTest | 侧方停车判定链路：未挂倒挡判不过、完美入位能推进、库位灯数据每帧更新 | 通过
+  R5: ExamRulesSmokeTest | 坡道定点 40/65/90 cm 三档判罚、压线判不合格、重开本关 | 通过
+  R6: 库位判定用例 | 倒车入库 / 侧方停车共用同一套规则的 20 个用例（摆正 8°/10°、偏 1.5 m、未挂 R 等） | 20 例全过
+[P73] <Heading1> 附录 B　素材与工具链
+[TABLE 74]
+  R0: 类别 | 来源与工具
+  R1: 场景与模型 | 园区现有道路/建筑复用；新增库位标线用 Unity 内置几何体；Tripo 生成的树篱模型经 FBX 导入
+  R2: 语音 | edge-tts（zh-CN-XiaoxiaoNeural，−4% 语速），脚本 Tools/AudioGen/gen_voice.py，输出 Resources/Audio/Voice
+  R3: 音效 | 程序化合成（numpy/scipy），脚本 Tools/AudioGen/gen_sfx.py；引擎循环也可由外部录音裁切（loop_from_mp3.py）
+  R4: 界面 | Unity IMGUI（OnGUI）自绘，零预制体、零美术资源，保证任何分辨率下不糊
+  R5: 视频 | 编辑器 + 游戏画面录屏 1.36 GB / 2560×1352 / 60 fps，压到 1080p30 / 22 MB 内嵌 PPT
