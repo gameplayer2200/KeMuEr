@@ -211,6 +211,11 @@ public class Km2RouteDirector : MonoBehaviour
     bool _choice;            // 教学完成后那张二选一面板
     int _choiceSel;
     Rect _choiceA, _choiceB; // 鼠标点击用
+    float _choiceStickLatch; // 摇杆一格一格切，防连跳
+    float _uiLatch;          // 结算面板的摇杆锁存
+    bool _uiArmed = true;    // 摇杆回中后才允许下一格
+    int _trainSel;           // 训练结算：0 再次训练 / 1 记入成绩
+    int _finishSel;          // 考试结算：0 左边动作 / 1 返回菜单
     float _hs = 1f;     // HUD 缩放：以 900 像素高为基准
     float _vw, _vh;     // 缩放后的虚拟分辨率
 
@@ -266,6 +271,9 @@ public class Km2RouteDirector : MonoBehaviour
 
     /// <summary>科目二是否已经接管画面（第一关据此决定要不要继续画自己的 HUD）。</summary>
     public static bool ExamActive { get; private set; }
+
+    /// <summary>成绩单是否正铺在屏幕上。暂停提示之类的小浮层据此让开。</summary>
+    public static bool ShowingResult { get; private set; }
 
     /// <summary>选关菜单跳转用：加载考场场景后直接从第几项开始（-1 = 从头）。</summary>
     public static int PendingStage = -1;
@@ -620,18 +628,48 @@ public class Km2RouteDirector : MonoBehaviour
             return;
         }
 
-        // 成绩单阶段：训练场 Enter = 再来一次、Esc = 记入成绩走人；考场不合格时 Enter = 重考
+        // 成绩单阶段：都能用摇杆挪光标 + 绿键确认 + 红键返回
         if (_ended)
         {
             if (trainingMode)
             {
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) RestartExam();
-                else if (Input.GetKeyDown(KeyCode.Escape)) SaveTrainingAndLeave();
+                NavGroup(2, ref _trainSel);
+
+                bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+                bool back = Input.GetKeyDown(KeyCode.Escape) || JoyDown(CarAction.Reverse);
+                if (enter) _trainSel = 0;
+
+                if (back) { SaveTrainingAndLeave(); return; }
+                if (enter || JoyDown(CarAction.Drive))
+                {
+                    if (_trainSel == 0) RestartExam();
+                    else SaveTrainingAndLeave();
+                }
                 return;
             }
-            if (_score.Failed &&
-                (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
-                RestartExam();
+
+            NavGroup(2, ref _finishSel);
+
+            bool enter2 = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            bool back2 = Input.GetKeyDown(KeyCode.Escape) || JoyDown(CarAction.Reverse);
+            if (enter2) _finishSel = 0;
+
+            if (back2 || (_finishSel == 1 && JoyDown(CarAction.Drive)))
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene("Menu");
+                return;
+            }
+            if (enter2 || JoyDown(CarAction.Drive))
+            {
+                if (_score.Failed) RestartExam();
+                else if (!IsChallenge) StartChallenge();
+                else
+                {
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene("Menu");
+                }
+            }
             return;
         }
 
@@ -639,7 +677,32 @@ public class Km2RouteDirector : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) _choiceSel = 0;
             if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) _choiceSel = 1;
-            if (Input.GetKeyDown(KeyCode.Escape)) { SceneManager.LoadScene("Menu"); return; }
+
+            // 摇杆：上推 = 第一项，下拉 = 第二项。用 CarInput 已经校准/取反过的油门刹车值，
+            // 这样和“推 = 油门”的手感一致，不用再猜 Stick Y 的正负。
+            CarInput joy = car != null ? car.GetComponent<CarInput>() : null;
+            if (joy != null)
+            {
+                float v = joy.Throttle - joy.Brake;
+                if (Mathf.Abs(v) < 0.30f) _uiArmed = true;
+                if (_choiceStickLatch > 0f) _choiceStickLatch -= Time.unscaledDeltaTime;
+                else if (_uiArmed && v > 0.55f) { _choiceSel = 0; _choiceStickLatch = 0.26f; _uiArmed = false; }
+                else if (_uiArmed && v < -0.55f) { _choiceSel = 1; _choiceStickLatch = 0.26f; _uiArmed = false; }
+            }
+
+            // 鼠标悬停也跟着高亮
+            if (_choiceA.width > 1f)
+            {
+                Vector2 mp = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+                if (_choiceA.Contains(mp)) _choiceSel = 0;
+                else if (_choiceB.Contains(mp)) _choiceSel = 1;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape) || JoyDown(CarAction.Reverse))
+            {
+                SceneManager.LoadScene("Menu");
+                return;
+            }
             if (ConfirmPressed()) ChooseAfterTutorial(_choiceSel);
             return;
         }
@@ -1189,6 +1252,11 @@ public class Km2RouteDirector : MonoBehaviour
         _vw = UiKit.VW;
         _vh = UiKit.VH;
 
+        // 暂停面板打开时整块 HUD 让位（尤其是暂停截图/演示时，别让任务卡压在面板下面）
+        if (PauseMenu.IsPaused) return;
+
+        ShowingResult = false;
+
         if (_choice) { DrawChoicePanel(); return; }
         if (_freeRoam) { DrawFreeRoamBanner(); return; }
         if (!_active && !_finished) return;
@@ -1218,7 +1286,13 @@ public class Km2RouteDirector : MonoBehaviour
     {
         // 右边要给仪表留位：窄窗口下任务卡自动收窄，避免两块面板叠在一起
         float w = Mathf.Min(540f, _vw - 24f - 300f);
-        float h = 196f;
+        float textW = w - 40f;
+        const float lineH = 26f;
+
+        // 说明文字先量行数，卡片高度跟着走 —— 不再按最坏情况写死 196，也不让文字贴着虚线
+        int lineCount = Mathf.Max(1, UiKit.Wrap(stage.instruction, UiKit.T4, textW).Count);
+        float instrH = lineCount * lineH;
+        float h = 58f + instrH + 18f + 2f + 30f;
         Rect card = new Rect(24f, 24f, w, h);
 
         UiKit.Card(card, UiKit.Paper, UiKit.R, 0.26f);
@@ -1243,19 +1317,20 @@ public class Km2RouteDirector : MonoBehaviour
         UiKit.Label(new Rect(px + mw + 12f, card.y + 18f, w - mw - 170f, 28f), stage.title,
                     UiKit.T5, UiKit.Ink, TextAnchor.MiddleLeft, true);
 
-        // 说明文字用整卡宽度，T4 也不会被右侧读数挤成多行
-        UiKit.Label(new Rect(px, card.y + 58f, w - 40f, 76f), stage.instruction,
-                    UiKit.T4, UiKit.InkMid, TextAnchor.UpperLeft, false, true);
+        // 说明行距自己控（26px），比 IMGUI 的 wordWrap 松一档，读起来不糊成一块
+        UiKit.Lines(new Rect(px, card.y + 56f, textW, instrH), stage.instruction,
+                    UiKit.T4, UiKit.InkMid, lineH);
 
-        UiKit.Dash(new Rect(px, card.y + 144f, w - 40f, 2f), UiKit.Hair, 8f, 6f);
+        float footY = card.y + 56f + instrH + 14f;
+        UiKit.Dash(new Rect(px, footY, textW, 2f), UiKit.Hair, 8f, 6f);
 
         string foot = "用时 " + FormatTime(ElapsedSeconds);
         if (stage.timeLimitSeconds > 0f)
             foot += "　·　限时 " + Mathf.RoundToInt(stage.timeLimitSeconds) + " 秒";
-        UiKit.Label(new Rect(px, card.y + 154f, 250f, 22f), foot, UiKit.T2, UiKit.InkSoft);
+        UiKit.Label(new Rect(px, footY + 8f, 260f, 22f), foot, UiKit.T2, UiKit.InkSoft);
 
         // 距离读数压缩成一行放右下角，把说明区让出来
-        DrawDistanceInline(new Rect(card.x + w - 250f, card.y + 152f, 230f, 26f), stage);
+        DrawDistanceInline(new Rect(card.x + w - 250f, footY + 6f, 230f, 26f), stage);
     }
 
     /// <summary>距离读数：库位科目看余量，坡道看定点偏差，其余看离目标点多远（单行紧凑版）。</summary>
@@ -1298,8 +1373,8 @@ public class Km2RouteDirector : MonoBehaviour
 
         float lw = UiKit.Width(label, UiKit.T2);
         UiKit.Label(new Rect(r.x, r.y, lw + 4f, r.height), label, UiKit.T2, UiKit.InkSoft);
-        UiKit.Label(new Rect(r.x + lw + 8f, r.y - 2f, r.width - lw - 8f, r.height), value,
-                    UiKit.T5, bad ? UiKit.Fail : UiKit.Ink, TextAnchor.MiddleRight, true);
+        UiKit.Num(new Rect(r.x + lw + 8f, r.y - 2f, r.width - lw - 8f, r.height), value,
+                  UiKit.T5, bad ? UiKit.Fail : UiKit.Ink, TextAnchor.MiddleRight, true);
     }
 
     // ---------------- 仪表 ----------------
@@ -1312,9 +1387,10 @@ public class Km2RouteDirector : MonoBehaviour
 
         float x = d.x + 22f, cw = w - 44f;
 
-        UiKit.Label(new Rect(x, d.y + 8f, 150f, 56f), Mathf.RoundToInt(car.SpeedKmh).ToString(),
-                    UiKit.T7, UiKit.Ink, TextAnchor.MiddleLeft, true);
-        UiKit.Label(new Rect(x + 96f, d.y + 40f, 90f, 20f), "km/h", UiKit.T3, UiKit.InkSoft);
+        UiKit.Num(new Rect(x, d.y + 8f, 150f, 56f), Mathf.RoundToInt(car.SpeedKmh).ToString(),
+                  UiKit.T7, UiKit.Ink, TextAnchor.MiddleLeft, true);
+        UiKit.Label(new Rect(x + 100f, d.y + 42f, 90f, 18f), "km/h", UiKit.T2, UiKit.InkSoft,
+                    TextAnchor.MiddleLeft);
 
         string gear = car.Gear == DriveGear.Reverse ? "R 倒挡"
                     : car.Gear == DriveGear.Neutral ? "N 空挡" : "1 前进挡";
@@ -1344,8 +1420,12 @@ public class Km2RouteDirector : MonoBehaviour
     static void Metric(Rect r, string label, string value, Color valueColor, bool strong)
     {
         UiKit.Label(new Rect(r.x, r.y, 76f, r.height), label, UiKit.T3, UiKit.InkSoft);
-        UiKit.Label(new Rect(r.x + 76f, r.y, r.width - 76f, r.height), value,
-                    strong ? UiKit.T5 : UiKit.T3, valueColor, TextAnchor.MiddleRight, strong);
+        if (strong)
+            UiKit.Num(new Rect(r.x + 76f, r.y, r.width - 76f, r.height), value,
+                      UiKit.T5, valueColor, TextAnchor.MiddleRight, true);
+        else
+            UiKit.Label(new Rect(r.x + 76f, r.y, r.width - 76f, r.height), value,
+                        UiKit.T3, valueColor, TextAnchor.MiddleRight, false);
     }
 
     // ---------------- 状态灯条 ----------------
@@ -1458,7 +1538,7 @@ public class Km2RouteDirector : MonoBehaviour
         }
 
         float boxW = Mathf.Min(total, _vw - 48f);
-        Rect box = new Rect(24f, _vh - 180f, boxW, 74f);
+        Rect box = new Rect(24f, _vh - 202f, boxW, 96f);
         UiKit.Card(box, UiKit.Paper, UiKit.R, 0.20f);
 
         float x = box.x + 14f;
@@ -1471,6 +1551,11 @@ public class Km2RouteDirector : MonoBehaviour
 
         UiKit.Label(new Rect(box.x + 14f, box.y + 42f, box.width - 28f, 24f),
                     "摇杆 推=油门 拉=刹车 左右=方向　·　键盘 E 前进 / R 倒挡 / 空格 手刹 / Q 视角",
+                    UiKit.T2, UiKit.InkSoft);
+
+        // 手柄没有 Esc：暂停和重绑都靠长按，这一行写清楚，不然玩家永远找不到
+        UiKit.Label(new Rect(box.x + 14f, box.y + 66f, box.width - 28f, 24f),
+                    "Esc / 长按绿键 1.2s 暂停　·　长按蓝键 1.5s 重新绑键位",
                     UiKit.T2, UiKit.InkSoft);
     }
 
@@ -1641,15 +1726,16 @@ public class Km2RouteDirector : MonoBehaviour
         Rect btnA = new Rect(card.x + w * 0.5f - 240f, by, 228f, 48f);
         Rect btnB = new Rect(card.x + w * 0.5f + 12f, by, 228f, 48f);
 
-        if (UiKit.Button(btnA, "再次训练（Enter）", true, Hot(btnA), UiKit.T3)) RestartExam();
-        if (UiKit.Button(btnB, "记入成绩（Esc）", false, Hot(btnB), UiKit.T3)) SaveTrainingAndLeave();
+        if (UiKit.Button(btnA, "再次训练（Enter / 绿键）", _trainSel == 0, _trainSel == 0, UiKit.T3)) RestartExam();
+        if (UiKit.Button(btnB, "记入成绩（Esc / 红键）", _trainSel == 1, _trainSel == 1, UiKit.T3)) SaveTrainingAndLeave();
     }
 
     void DrawFinishScreen()
     {
+        ShowingResult = true;
         if (trainingMode) { DrawTrainingResult(); return; }
 
-        UiKit.Fill(new Rect(0f, 0f, _vw, _vh), new Color(0.02f, 0.04f, 0.06f, 0.58f));
+        UiKit.Scrim(new Rect(0f, 0f, _vw, _vh), 0.66f);
 
         var items = _score.Items;
         int rows = items != null ? items.Count : 0;
@@ -1676,8 +1762,8 @@ public class Km2RouteDirector : MonoBehaviour
                     + (Km2Records.Best(IsChallenge) > 0 ? "　·　历史最高 " + Km2Records.Best(IsChallenge) + " 分" : ""),
                     UiKit.T2, new Color(1f, 1f, 1f, 0.80f));
 
-        UiKit.Label(new Rect(card.x + w - 200f, card.y + 22f, 168f, 56f),
-                    _score.Score.ToString(), UiKit.T7, Color.white, TextAnchor.MiddleRight, true);
+        UiKit.Num(new Rect(card.x + w - 200f, card.y + 22f, 168f, 56f),
+                  _score.Score.ToString(), UiKit.T7 + 6, Color.white, TextAnchor.MiddleRight, true);
         UiKit.Label(new Rect(card.x + w - 200f, card.y + 72f, 168f, 20f), "总分",
                     UiKit.T2, new Color(1f, 1f, 1f, 0.78f), TextAnchor.MiddleRight);
 
@@ -1699,7 +1785,7 @@ public class Km2RouteDirector : MonoBehaviour
                 var it = items[i];
                 Color c = it.failed ? UiKit.Fail : (it.finished ? UiKit.Pass : UiKit.InkSoft);
                 string state = it.failed ? "不合格" : (it.finished ? "通过" : "未完成");
-                string tail = it.failed ? "—" : ("-" + it.deducted + " 分");
+                string tail = it.failed ? "—" : (it.deducted > 0 ? "-" + it.deducted + " 分" : "0 分");
                 ResultRow(new Rect(px, y, pw, 24f), it.number + "　" + it.title, state, c, tail,
                           it.finished && !it.failed);
                 y += 32f;
@@ -1737,21 +1823,23 @@ public class Km2RouteDirector : MonoBehaviour
         Rect btnA = new Rect(card.x + w * 0.5f - 252f, by, 240f, 48f);
         Rect btnB = new Rect(card.x + w * 0.5f + 12f, by, 240f, 48f);
 
+        bool aHot = _finishSel == 0, bHot = _finishSel == 1;
+
         if (_score.Failed)
         {
-            if (UiKit.Button(btnA, "重新开始（Enter）", true, Hot(btnA), UiKit.T3)) RestartExam();
+            if (UiKit.Button(btnA, "重新开始（Enter / 绿键）", aHot, aHot, UiKit.T3)) RestartExam();
         }
         else if (!IsChallenge)
         {
             // 普通模式通关 → 解锁挑战模式（真实科目二规则）
-            if (UiKit.Button(btnA, "挑战模式 · 严格规则", true, Hot(btnA), UiKit.T3)) StartChallenge();
+            if (UiKit.Button(btnA, "挑战模式 · 严格规则", aHot, aHot, UiKit.T3)) StartChallenge();
         }
         else
         {
             UiKit.Label(btnA, "挑战模式完成", UiKit.T3, UiKit.Pass, TextAnchor.MiddleCenter, true);
         }
 
-        if (UiKit.Button(btnB, "返回菜单（Esc）", false, Hot(btnB), UiKit.T3))
+        if (UiKit.Button(btnB, "返回菜单（Esc / 红键）", bHot, bHot, UiKit.T3))
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("Menu");
@@ -1768,17 +1856,55 @@ public class Km2RouteDirector : MonoBehaviour
     static void ResultRow(Rect r, string left, string state, Color stateColor, string right, bool finished)
     {
         UiKit.Dot(new Rect(r.x, r.y + (r.height - 9f) * 0.5f, 9f, 9f), stateColor);
-        UiKit.Label(new Rect(r.x + 17f, r.y, r.width - 220f, r.height), left,
+
+        // 状态做成小胶囊、扣分右对齐：三列各归各位，不再挤成一片
+        float scoreW = 88f;
+        float pillW = UiKit.Width(state, UiKit.T1, true) + 22f;
+        float textW = r.width - 17f - scoreW - pillW - 24f;
+
+        UiKit.Label(new Rect(r.x + 17f, r.y, textW, r.height), left,
                     UiKit.T3, finished ? UiKit.Ink : UiKit.InkMid);
-        UiKit.Label(new Rect(r.x + r.width - 200f, r.y, 110f, r.height), state,
-                    UiKit.T3, stateColor, TextAnchor.MiddleLeft, true);
-        UiKit.Label(new Rect(r.x + r.width - 90f, r.y, 90f, r.height), right,
-                    UiKit.T3, UiKit.InkMid, TextAnchor.MiddleRight);
+
+        Rect pill = new Rect(r.xMax - scoreW - pillW - 12f, r.y + (r.height - 20f) * 0.5f, pillW, 20f);
+        UiKit.Round(pill, new Color(stateColor.r, stateColor.g, stateColor.b, 0.13f), 10);
+        UiKit.Label(pill, state, UiKit.T1, stateColor, TextAnchor.MiddleCenter, true);
+
+        UiKit.Label(new Rect(r.xMax - scoreW, r.y, scoreW, r.height), right,
+                    UiKit.T3, UiKit.InkSoft, TextAnchor.MiddleRight);
     }
 
     // ---------------- 自由练习 ----------------
 
     /// <summary>自由练习阶段：回车 / 空格 / 手柄绿键 确认开始科目练习。</summary>
+    /// <summary>手柄上的某个动作键这一帧是否按下（没有硬件时返回 false）。</summary>
+    bool JoyDown(CarAction action)
+    {
+        CarInput ci = car != null ? car.GetComponent<CarInput>() : null;
+        if (ci == null) return false;
+        int idx = ci.GetButtonIndex(action);
+        if (idx < 0) return false;
+        try { return Input.GetKeyDown((KeyCode)((int)KeyCode.JoystickButton0 + idx)); }
+        catch { return false; }
+    }
+
+    /// <summary>面板里用摇杆上下挪光标：上推 = 上一项，下拉 = 下一项，带锁存不连跳。</summary>
+    void NavGroup(int count, ref int sel)
+    {
+        if (count <= 1) return;
+        CarInput ci = car != null ? car.GetComponent<CarInput>() : null;
+        if (ci == null) return;
+
+        float v = ci.Throttle - ci.Brake;          // 推 = +1、拉 = -1，CarInput 已经校准过方向
+        if (Mathf.Abs(v) < 0.30f) _uiArmed = true;
+        if (_uiLatch > 0f) { _uiLatch -= Time.unscaledDeltaTime; return; }
+        if (!_uiArmed || Mathf.Abs(v) < 0.55f) return;
+
+        if (v > 0f) sel = (sel - 1 + count) % count;
+        else sel = (sel + 1) % count;
+        _uiLatch = 0.26f;
+        _uiArmed = false;
+    }
+
     bool ConfirmPressed()
     {
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) return true;

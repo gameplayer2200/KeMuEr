@@ -28,7 +28,7 @@ public static class UiKit
     public static readonly Color PaperSunk  = Hex("F0EBDF");   // 次级底：输入槽 / 未选中
     public static readonly Color Ink        = Hex("16202B");   // 主文字
     public static readonly Color InkMid     = Hex("4A5665");   // 次文字
-    public static readonly Color InkSoft    = Hex("8A93A0");   // 弱文字 / 占位
+    public static readonly Color InkSoft    = Hex("707A87");   // 弱文字 / 占位（比以前深一档，白底上不再发虚）
     public static readonly Color Hair       = Hex("E2D9C8");   // 1px 描边
 
     public static readonly Color SignBlue   = Hex("0E4A7B");   // 指示标志蓝：结构色
@@ -64,10 +64,91 @@ public static class UiKit
     /// 设计基准从 900 降到 800，同一套字号在窗口里会放大约 12%，解决小窗口字太小的问题。</summary>
     public static void Begin()
     {
+        EnsureFont();
         K = Mathf.Clamp(Screen.height / 800f, 0.70f, 1.6f);
         VW = Screen.width / K;
         VH = Screen.height / K;
         GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(K, K, 1f));
+    }
+
+    // ==================== 字体 ====================
+
+    static Font _font;
+    static Font _numFont;
+
+    /// <summary>数字用的字体名（速度、计时、总分这类大字用它，和正文拉开层次）。</summary>
+    public static string NumFontName
+    {
+        get { return _numFont != null ? _numFont.name : FontName; }
+    }
+
+    /// <summary>当前用的字体名，界面上想显示「字体缺失」提示时用得到。</summary>
+    public static string FontName
+    {
+        get { return _font != null ? _font.name : "(系统默认)"; }
+    }
+
+    public static string ActiveFont
+    {
+        get { return _font != null ? _font.name : "(null)"; }
+    }
+
+    /// <summary>
+    /// IMGUI 默认只有 Arial，中文靠系统兜底，字重和字形在不同机器上会飘。
+    /// 这里优先用雅黑一类的无衬线中文字体，找不到再退回系统字体。
+    /// </summary>
+    static void EnsureFont()
+    {
+        if (_font != null) return;
+
+        // 系统里装了什么字体是运行时才知道的，先把候选过滤一遍，免得 Create 拿错名
+        string[] installed = Font.GetOSInstalledFontNames();
+        string[] candidates =
+        {
+            "Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑",
+            "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
+            "Source Han Sans SC", "SimHei"
+        };
+
+        var hits = new List<string>();
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            string want = candidates[i];
+            for (int j = 0; j < installed.Length; j++)
+                if (string.Equals(installed[j], want, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    hits.Add(installed[j]);
+                    break;
+                }
+        }
+
+        string pick = hits.Count > 0 ? hits[0] : null;
+        if (pick != null) _font = Font.CreateDynamicFontFromOSFont(pick, 28);
+        if (_font == null) _font = Font.CreateDynamicFontFromOSFont(candidates, 28);
+        Debug.Log("[UiKit] 字体候选命中 " + hits.Count + " 个：" + string.Join(", ", hits.ToArray())
+                  + " → 使用 " + FontName);
+
+        if (_font == null) return;
+
+        GUI.skin.font = _font;
+        StyleCache.Clear();   // 旧样式抓着老字体，得重建
+
+        // 数字再挑一个更有「仪表盘」味道的：Bahnschrift / DIN / Segoe Semibold，
+        // 都带中文兜底，混排（比如「0 / 5」「10 m」）也不会掉字。
+        string num = FirstInstalled(installed, "Bahnschrift", "DIN Alternate", "DIN Condensed",
+                                    "Segoe UI Semibold", "Consolas");
+        if (!string.IsNullOrEmpty(num))
+            _numFont = Font.CreateDynamicFontFromOSFont(new[] { num, FontName }, 48);
+        Debug.Log("[UiKit] 数字字体：" + NumFontName);
+    }
+
+    static string FirstInstalled(string[] installed, params string[] wants)
+    {
+        for (int i = 0; i < wants.Length; i++)
+            for (int j = 0; j < installed.Length; j++)
+                if (string.Equals(installed[j], wants[i], System.StringComparison.OrdinalIgnoreCase))
+                    return installed[j];
+        return null;
     }
 
     // ==================== 贴图 ====================
@@ -360,6 +441,7 @@ public static class UiKit
                 padding = new RectOffset(0, 0, 0, 0),
                 margin = new RectOffset(0, 0, 0, 0)
             };
+            if (_font != null) st.font = _font;
             StyleCache[key] = st;
         }
         st.normal.textColor = color;
@@ -416,7 +498,7 @@ public static class UiKit
         {
             Round(r, hot ? PaperSunk : Paper, radius);
             GUI.Box(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f),
-                    GUIContent.none, RoundStyle(radius + 1, hot ? Cone : Hair));
+                    GUIContent.none, RoundStyle(radius + 1, hot ? Fade(Cone, 0.55f) : Hair));
             Label(r, label, size, hot ? Ink : InkMid, TextAnchor.MiddleCenter, hot);
         }
         return GUI.Button(r, GUIContent.none, GUIStyle.none);
@@ -430,50 +512,227 @@ public static class UiKit
         if (w > 2f) Round(new Rect(r.x, r.y, w, r.height), fill, Mathf.RoundToInt(r.height * 0.5f));
     }
 
-    /// <summary>列表行：左色条 + 标题 + 副标题，选中态靠左色条和底色区分，不靠位移。</summary>
-    public static bool Row(Rect r, string title, string note, bool hot, bool primary, bool locked,
-                           string index, string right = "")
+    /// <summary>整屏压暗：暂停、结算都走它，浓度只在一处改。</summary>
+    public static void Scrim(Rect r, float alpha)
     {
-        int radius = R;
-        Color fill;
-        Color titleColor;
-        Color noteColor;
+        Fill(r, new Color(0.02f, 0.03f, 0.05f, alpha));
+    }
 
-        if (primary && !locked) fill = hot ? ConeHi : Cone;
-        else if (locked) fill = PaperSunk;
-        else fill = hot ? Paper : PaperSunk;
+    public static Color Fade(Color c, float a)
+    {
+        c.a = a;
+        return c;
+    }
 
-        if (primary && !locked) { titleColor = Color.white; noteColor = new Color(1f, 1f, 1f, 0.82f); }
-        else if (locked) { titleColor = InkSoft; noteColor = InkSoft; }
-        else { titleColor = Ink; noteColor = InkMid; }
+    static readonly Dictionary<string, float> Anims = new Dictionary<string, float>();
 
-        Shadow(r, radius, hot ? 0.20f : 0.10f);
-        Round(r, fill, radius);
+    /// <summary>按 key 缓动到目标值。用 unscaledDeltaTime，暂停时也能动。
+    /// 第一次调用直接用 start（默认 = target），要做「入场动画」就显式传 0。</summary>
+    public static float Eased(string key, float target, float speed = 14f, float start = float.NaN)
+    {
+        float cur;
+        if (!Anims.TryGetValue(key, out cur))
+            cur = float.IsNaN(start) ? target : start;
+        cur = Mathf.Lerp(cur, target, 1f - Mathf.Exp(-speed * Mathf.Max(0f, Time.unscaledDeltaTime)));
+        Anims[key] = cur;
+        return cur;
+    }
 
-        if (hot && !(primary && !locked))
-            Round(new Rect(r.x, r.y + 10f, 4f, r.height - 20f), Cone, 2);
-
-        // 左编号 + 右状态只是两侧的浮层，标题在整行里真正居中
-        if (!string.IsNullOrEmpty(index))
+    /// <summary>分段进度：走过的、当前的、没到的三种状态一眼分得开。</summary>
+    public static void Stepper(Rect r, int count, int index)
+    {
+        if (count <= 1) return;
+        float gap = 5f;
+        float w = (r.width - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++)
         {
-            Color idxColor = (primary && !locked) ? new Color(1f, 1f, 1f, 0.70f) : InkSoft;
-            Label(new Rect(r.x + S4, r.y, 36f, r.height), index, T1, idxColor, TextAnchor.MiddleCenter, true);
+            Color c = i < index ? Fade(SignBlue, 0.50f) : i == index ? Cone : Hair;
+            Round(new Rect(r.x + i * (w + gap), r.y, w, r.height), c, Mathf.RoundToInt(r.height * 0.5f));
+        }
+    }
+
+    /// <summary>把一段文字按宽度断成多行（西文按词、中文按字），排版前先算高度用。
+    /// 原文里已有的换行（\n）先切开，每段再各自折行 —— 说明文案里本来就写死了换行。</summary>
+    public static List<string> Wrap(string text, int size, float width, bool bold = false)
+    {
+        var lines = new List<string>();
+        if (string.IsNullOrEmpty(text) || width <= 4f) return lines;
+
+        string[] paragraphs = text.Replace("\r\n", "\n").Split('\n');
+        for (int p = 0; p < paragraphs.Length; p++)
+        {
+            string para = paragraphs[p];
+            if (para.Length == 0)
+            {
+                lines.Add("");
+                continue;
+            }
+
+            var tokens = new List<string>();
+            var word = new System.Text.StringBuilder();
+            for (int i = 0; i < para.Length; i++)
+            {
+                char ch = para[i];
+                bool ascii = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')
+                             || ch == '-' || ch == '/' || ch == '.' || ch == '%';
+                if (ascii) { word.Append(ch); continue; }
+                if (word.Length > 0) { tokens.Add(word.ToString()); word.Length = 0; }
+                tokens.Add(ch.ToString());
+            }
+            if (word.Length > 0) tokens.Add(word.ToString());
+
+            var sb = new System.Text.StringBuilder();
+            float w = 0f;
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                string tk = tokens[i];
+                float tw = Width(tk, size, bold);
+                if (w + tw > width && sb.Length > 0)
+                {
+                    lines.Add(sb.ToString().TrimEnd());
+                    sb.Length = 0;
+                    w = 0f;
+                    if (tk == " ") continue;
+                }
+                sb.Append(tk);
+                w += tw;
+            }
+            lines.Add(sb.ToString().TrimEnd());
         }
 
-        if (!string.IsNullOrEmpty(right))
-            Label(new Rect(r.xMax - S4 - 96f, r.y, 96f, r.height), right,
-                  T2, noteColor, TextAnchor.MiddleRight, false);
+        return lines;
+    }
 
-        float tw = r.width - S4 * 2f;
+    /// <summary>
+    /// 按宽度断行、按自己给的行距逐行画。IMGUI 的 wordWrap 行距由字体大小钉死，
+    /// 中文多行挤在一起，所以说明文字统一走这里。返回总高度。
+    /// </summary>
+    public static float Lines(Rect r, string text, int size, Color color, float lineH, bool bold = false)
+    {
+        var lines = Wrap(text, size, r.width, bold);
+        for (int i = 0; i < lines.Count; i++)
+            Label(new Rect(r.x, r.y + i * lineH, r.width, lineH + 3f), lines[i],
+                  size, color, TextAnchor.MiddleLeft, bold);
+
+        return lines.Count * lineH;
+    }
+
+    /// <summary>画一排键帽 + 一句说明，返回占用的宽度。全项目的键位提示统一走它。</summary>
+    public static float Keys(float x, float y, string[] caps, string label,
+                             Color? capBg = null, Color? capFg = null, Color? capEdge = null, Color? labelC = null)
+    {
+        Color bg = capBg ?? new Color(1f, 1f, 1f, 0.10f);
+        Color fg = capFg ?? new Color(1f, 1f, 1f, 0.78f);
+        Color edge = capEdge ?? new Color(1f, 1f, 1f, 0.18f);
+        Color lc = labelC ?? new Color(1f, 1f, 1f, 0.45f);
+
+        float cx = x;
+        for (int i = 0; i < caps.Length; i++)
+        {
+            float w = Width(caps[i], T1, true) + 14f;
+            Rect r = new Rect(cx, y, w, 20f);
+            GUI.Box(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), GUIContent.none, RoundStyle(6, edge));
+            Round(r, bg, 5);
+            Label(r, caps[i], T1, fg, TextAnchor.MiddleCenter, true);
+            cx += w + 5f;
+        }
+        float lw = Width(label, T1) + 4f;
+        Label(new Rect(cx, y, lw, 20f), label, T1, lc, TextAnchor.MiddleLeft);
+        return cx + lw - x;
+    }
+
+    /// <summary>数字/计量专用标签：走数字字体，字号大、字重要窄，读起来像仪表。</summary>
+    public static void Num(Rect r, string text, int size, Color c,
+                           TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = false)
+    {
+        string key = "num|" + size + "|" + (int)c.r + "," + (int)c.g + "," + (int)c.b + "," + (int)(c.a * 255)
+                     + "|" + anchor + "|" + bold;
+        GUIStyle st;
+        if (!StyleCache.TryGetValue(key, out st))
+        {
+            st = new GUIStyle(GUI.skin.label);
+            st.fontSize = size;
+            st.alignment = anchor;
+            st.richText = false;
+            st.clipping = TextClipping.Overflow;
+            st.wordWrap = false;
+            st.normal.textColor = c;
+            st.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            if (_numFont != null) st.font = _numFont;
+            StyleCache[key] = st;
+        }
+        st.normal.textColor = c;
+        GUI.Label(r, text, st);
+    }
+
+    /// <summary>
+    /// 列表行：编号牌 + 左对齐的标题/副标题 + 右侧状态胶囊。
+    /// 选中态靠「左侧橙色竖条 + 底色」区分，不做位移；主操作整行锥桶橙。
+    /// </summary>
+    public static bool Row(Rect r, string title, string note, bool hot, bool primary, bool locked,
+                           string index, string right = "", Color? rightTint = null,
+                           float rightColW = 0f)
+    {
+        int radius = R;
+        bool filled = hot && !locked;      // 谁被选中谁实心橙；primary 只表示这是主操作，不再常亮
+
+        Color fill = filled ? (hot ? ConeHi : Cone)
+                   : locked ? PaperSunk
+                   : (hot ? Paper : PaperSunk);
+        Color titleColor = filled ? Color.white : (locked ? InkSoft : Ink);
+        Color noteColor = filled ? Fade(Color.white, 0.84f) : (locked ? Fade(InkSoft, 0.80f) : InkMid);
+
+        Shadow(r, radius, hot ? 0.22f : 0.10f);
+        Round(r, fill, radius);
+
+        // 浅色行补一圈 1px 描边，不然米白底铺在深色背景上边缘会糊
+        if (!filled)
+        {
+            GUI.Box(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f),
+                    GUIContent.none, RoundStyle(radius + 1, hot ? Fade(Cone, 0.55f) : Hair));
+            Round(r, fill, radius);
+        }
+
+        // 选中：左侧竖条从中间长出来
+        if (hot && !filled)
+        {
+            float h = Eased("rowbar|" + index, r.height - 22f, 18f);
+            Round(new Rect(r.x + 2f, r.y + (r.height - h) * 0.5f, 4f, h), Cone, 2);
+        }
+
+        float textX = r.x + S4;
+        if (!string.IsNullOrEmpty(index))
+        {
+            Rect chip = new Rect(r.x + S3, r.y + (r.height - 30f) * 0.5f, 34f, 30f);
+            Round(chip, filled ? new Color(1f, 1f, 1f, 0.20f) : Paper, 8);
+            Label(new Rect(chip.x, chip.y + 1f, chip.width, chip.height), index, T1,
+                  filled ? Fade(Color.white, 0.92f) : InkSoft, TextAnchor.MiddleCenter, true);
+            textX = chip.xMax + S3;
+        }
+
+        float rightW = string.IsNullOrEmpty(right) ? 0f : Width(right, T1, true) + 30f;
+        float blockW = Mathf.Max(rightW, rightColW);
+        float textW = Mathf.Max(40f, r.xMax - S4 - blockW - textX - 10f);
+
         if (string.IsNullOrEmpty(note))
         {
-            // 单行项（退出游戏）：没有副标题，就把标题放在整行垂直居中
-            Label(new Rect(r.x + S4, r.y, tw, r.height), title, T4, titleColor, TextAnchor.MiddleCenter, true);
+            Label(new Rect(textX, r.y, textW, r.height), title, T4, titleColor, TextAnchor.MiddleLeft, true);
         }
         else
         {
-            Label(new Rect(r.x + S4, r.y + 9f, tw, 24f), title, T4, titleColor, TextAnchor.MiddleCenter, true);
-            Label(new Rect(r.x + S4, r.y + 34f, tw, 19f), note, T2, noteColor, TextAnchor.MiddleCenter, false);
+            Label(new Rect(textX, r.y + 11f, textW, 24f), title, T4, titleColor, TextAnchor.MiddleLeft, true);
+            Label(new Rect(textX, r.y + 35f, textW, 19f), note, T2, noteColor, TextAnchor.MiddleLeft);
+        }
+
+        if (rightW > 0f)
+        {
+            Color tint = rightTint ?? (locked ? InkSoft : (filled ? Color.white : (hot ? Cone : InkSoft)));
+            // 胶囊右对齐：一列行看下来右边齐成一条线，比各自贴边整齐
+            Rect pr = new Rect(r.xMax - S4 - blockW + (blockW - rightW), r.y + (r.height - 22f) * 0.5f, rightW, 22f);
+            Round(pr, filled ? new Color(1f, 1f, 1f, 0.22f) : Paper, 11);
+            Dot(new Rect(pr.x + 9f, pr.y + (pr.height - 6f) * 0.5f, 6f, 6f), tint);
+            Label(new Rect(pr.x + 20f, pr.y, pr.width - 26f, pr.height), right, T1, tint,
+                  TextAnchor.MiddleLeft, true);
         }
 
         return GUI.Button(r, GUIContent.none, GUIStyle.none);

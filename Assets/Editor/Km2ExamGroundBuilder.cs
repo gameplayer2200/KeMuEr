@@ -346,6 +346,7 @@ public static class Km2ExamGroundBuilder
         camGO.AddComponent<AudioListener>();
         var chase = camGO.AddComponent<ChaseCamera>();
         chase.target = car.transform;
+        camGO.AddComponent<PauseMenu>();   // 场内暂停：Esc / 长按绿键 1.2 秒
 
         // ---------------- 灯光 / 环境 ----------------
         var lightGO = new GameObject("Sun_Directional");
