@@ -1,0 +1,435 @@
+SIZE 9144000 5143500 10.0 5.625
+SLIDES 13
+
+===== SLIDE 1 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  AUTO_SHAPE (1) Rectangle 2            x=0.67 y=0.75 w=0.58 h=0.04  
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.95 w=4.19 h=0.21  MET4332K · 互动游戏开发专题 · 自定义控制器
+  TEXT_BOX (17)  TextBox 4              x=0.67 y=1.59 w=2.61 h=0.71  《科目二》
+  TEXT_BOX (17)  TextBox 5              x=0.67 y=2.31 w=4.47 h=0.42  自定义控制器 · 考场的可玩化
+  AUTO_SHAPE (1) Rectangle 6            x=0.67 y=3.00 w=1.25 h=0.02  
+  AUTO_SHAPE (1) Rectangle 10           x=7.29 y=4.21 w=2.04 h=0.02  
+  AUTO_SHAPE (1) Rectangle 11           x=7.29 y=4.46 w=1.25 h=0.02  
+  AUTO_SHAPE (1) Rectangle 12           x=7.29 y=4.71 w=2.04 h=0.02  
+  TEXT_BOX (17)  TextBox 13             x=7.88 y=5.07 w=0.87 h=0.16  2026 年  | 12 |  月
+  TEXT_BOX (17)  TextBox 15             x=0.67 y=4.09 w=0.90 h=0.22  丁晓铭
+  TEXT_BOX (17)  TextBox 16             x=1.59 y=4.12 w=1.15 h=0.20  250433319
+  TEXT_BOX (17)  TextBox 17             x=0.67 y=4.43 w=0.90 h=0.22  赵祉寒
+  TEXT_BOX (17)  TextBox 18             x=1.59 y=4.46 w=1.15 h=0.20  250441774
+  TEXT_BOX (17)  TextBox 19             x=0.67 y=4.77 w=0.90 h=0.22  陈屹航
+  TEXT_BOX (17)  TextBox 20             x=1.59 y=4.80 w=1.15 h=0.20  250446063
+
+===== SLIDE 2 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.50 w=8.70 h=0.42  入库不再「靠近就算过」
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.93 w=8.70 h=0.24  原判定只比距离 4.5 米；现在四条同时满足、并保持 0.6 秒，才算入位
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 6              x=0.82 y=1.44 w=1.80 h=0.22  四角线内
+  TEXT_BOX (17)  TextBox 7              x=0.82 y=1.71 w=1.82 h=0.18  车身矩形四个角
+  TEXT_BOX (17)  TextBox 8              x=0.82 y=1.91 w=1.82 h=0.18  都在库位矩形内
+  TEXT_BOX (17)  TextBox 9              x=0.82 y=2.20 w=1.88 h=0.18  容差 0.05 m
+  AUTO_SHAPE (1) Rounded Rectangle 10   x=2.86 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 11           x=2.86 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 12             x=3.01 y=1.44 w=1.80 h=0.22  车身摆正
+  TEXT_BOX (17)  TextBox 13             x=3.01 y=1.71 w=1.82 h=0.18  车身与库轴夹角
+  TEXT_BOX (17)  TextBox 14             x=3.01 y=1.91 w=1.82 h=0.18  不超过 8 度
+  TEXT_BOX (17)  TextBox 15             x=3.01 y=2.20 w=1.88 h=0.18  斜 10° 就判不过
+  AUTO_SHAPE (1) Rounded Rectangle 16   x=5.05 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 17           x=5.05 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 18             x=5.20 y=1.44 w=1.80 h=0.22  已停稳
+  TEXT_BOX (17)  TextBox 19             x=5.20 y=1.71 w=1.82 h=0.18  速度不超过
+  TEXT_BOX (17)  TextBox 20             x=5.20 y=1.91 w=1.82 h=0.18  0.42 m/s（约 1.5 km/h）
+  TEXT_BOX (17)  TextBox 21             x=5.20 y=2.20 w=1.88 h=0.18  还要连续保持 0.6 秒
+  AUTO_SHAPE (1) Rounded Rectangle 22   x=7.24 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 23           x=7.24 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 24             x=7.39 y=1.44 w=1.80 h=0.22  挂过倒挡
+  TEXT_BOX (17)  TextBox 25             x=7.39 y=1.71 w=1.82 h=0.18  本项过程中
+  TEXT_BOX (17)  TextBox 26             x=7.39 y=1.91 w=1.82 h=0.18  至少按过一次 R
+  TEXT_BOX (17)  TextBox 27             x=7.39 y=2.20 w=1.88 h=0.18  挂过就锁定，退出也保留
+  TEXT_BOX (17)  TextBox 28             x=8.86 y=1.44 w=0.35 h=0.26  R
+  AUTO_SHAPE (1) Rectangle 29           x=0.67 y=2.78 w=3.60 h=0.30  
+  TEXT_BOX (17)  TextBox 30             x=0.83 y=2.83 w=1.00 h=0.20  场景
+  TEXT_BOX (17)  TextBox 31             x=2.55 y=2.83 w=0.80 h=0.20  结果
+  TEXT_BOX (17)  TextBox 32             x=3.25 y=2.83 w=0.90 h=0.20  余量
+  AUTO_SHAPE (1) Rectangle 33           x=0.67 y=3.08 w=3.60 h=0.33  
+  TEXT_BOX (17)  TextBox 34             x=0.83 y=3.15 w=1.62 h=0.20  车身斜 8 度
+  TEXT_BOX (17)  TextBox 35             x=2.55 y=3.15 w=0.70 h=0.20  通过
+  TEXT_BOX (17)  TextBox 36             x=3.25 y=3.15 w=0.92 h=0.20  0.18 m
+  AUTO_SHAPE (1) Rectangle 37           x=0.67 y=3.41 w=3.60 h=0.33  
+  TEXT_BOX (17)  TextBox 38             x=0.83 y=3.48 w=1.62 h=0.20  车身斜 10 度
+  TEXT_BOX (17)  TextBox 39             x=2.55 y=3.48 w=0.70 h=0.20  不通过
+  TEXT_BOX (17)  TextBox 40             x=3.25 y=3.48 w=0.92 h=0.20  0.11 m
+  AUTO_SHAPE (1) Rectangle 41           x=0.67 y=3.74 w=3.60 h=0.33  
+  TEXT_BOX (17)  TextBox 42             x=0.83 y=3.81 w=1.62 h=0.20  车身偏 1.5 m
+  TEXT_BOX (17)  TextBox 43             x=2.55 y=3.81 w=0.70 h=0.20  不通过
+  TEXT_BOX (17)  TextBox 44             x=3.25 y=3.81 w=0.92 h=0.20  −1.02 m
+  AUTO_SHAPE (1) Rectangle 45           x=0.67 y=4.07 w=3.60 h=0.33  
+  TEXT_BOX (17)  TextBox 46             x=0.83 y=4.14 w=1.62 h=0.20  摆得完美，但没按过 R
+  TEXT_BOX (17)  TextBox 47             x=2.55 y=4.14 w=0.70 h=0.20  不通过
+  TEXT_BOX (17)  TextBox 48             x=3.25 y=4.14 w=0.92 h=0.20  三条满足
+  TEXT_BOX (17)  TextBox 49             x=0.67 y=4.50 w=3.60 h=0.72  20 个用例全过。最后一行最关键：车摆得完美、没按过 R，四条只满足三条，照样判不过。
+  AUTO_SHAPE (1) Rounded Rectangle 50   x=4.52 y=2.78 w=4.81 h=2.42  
+  AUTO_SHAPE (1) Rectangle 51           x=4.52 y=2.78 w=0.04 h=2.42  
+  TEXT_BOX (17)  TextBox 52             x=4.72 y=2.87 w=2.68 h=0.20  把车身投影进库位，四角逐一算余量
+  TEXT_BOX (17)  TextBox 53             x=7.48 y=2.87 w=1.67 h=0.20  Km2BayJudge.cs
+  TEXT_BOX (17)  TextBox 54             x=4.74 y=3.11 w=4.43 h=2.00  // 纯函数，HUD 每帧调也不改状态 | for sx in {-1,+1}: for sz in {-1,+1}: |   outer = 车心 + carYaw*(sx*半宽, 0, sz*半长) |   local = 库逆旋转 * (outer - 库心) |   mx = 半宽 - |local.x|   
+
+===== SLIDE 3 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.50 w=8.70 h=0.42  一套代码，两种手柄
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.93 w=8.70 h=0.24  数字键号不可能相同，能对齐的是「颜色 → 功能」这一层
+  AUTO_SHAPE (1) Rectangle 4            x=0.67 y=1.30 w=5.05 h=0.42  
+  TEXT_BOX (17)  TextBox 5              x=0.92 y=1.40 w=1.40 h=0.24  功能
+  TEXT_BOX (17)  TextBox 6              x=2.55 y=1.40 w=1.50 h=0.24  外接四键板
+  TEXT_BOX (17)  TextBox 7              x=4.35 y=1.40 w=1.30 h=0.24  Xbox 手柄
+  AUTO_SHAPE (1) Rectangle 8            x=0.67 y=1.72 w=5.05 h=0.62  
+  TEXT_BOX (17)  TextBox 9              x=0.92 y=1.88 w=1.55 h=0.30  1 前进挡
+  TEXT_BOX (17)  TextBox 10             x=2.55 y=1.88 w=1.00 h=0.30  键 3
+  AUTO_SHAPE (1) Oval 11                x=4.32 y=1.93 w=0.20 h=0.20  
+  TEXT_BOX (17)  TextBox 12             x=4.62 y=1.88 w=0.60 h=0.30  A
+  AUTO_SHAPE (1) Rectangle 13           x=0.67 y=2.34 w=5.05 h=0.62  
+  TEXT_BOX (17)  TextBox 14             x=0.92 y=2.50 w=1.55 h=0.30  R 倒挡
+  TEXT_BOX (17)  TextBox 15             x=2.55 y=2.50 w=1.00 h=0.30  键 9
+  AUTO_SHAPE (1) Oval 16                x=4.32 y=2.55 w=0.20 h=0.20  
+  TEXT_BOX (17)  TextBox 17             x=4.62 y=2.50 w=0.60 h=0.30  B
+  AUTO_SHAPE (1) Rectangle 18           x=0.67 y=2.96 w=5.05 h=0.62  
+  TEXT_BOX (17)  TextBox 19             x=0.92 y=3.12 w=1.55 h=0.30  手刹
+  TEXT_BOX (17)  TextBox 20             x=2.55 y=3.12 w=1.00 h=0.30  键 6
+  AUTO_SHAPE (1) Oval 21                x=4.32 y=3.17 w=0.20 h=0.20  
+  TEXT_BOX (17)  TextBox 22             x=4.62 y=3.12 w=0.60 h=0.30  Y
+  AUTO_SHAPE (1) Rectangle 23           x=0.67 y=3.58 w=5.05 h=0.62  
+  TEXT_BOX (17)  TextBox 24             x=0.92 y=3.74 w=1.55 h=0.30  切视角
+  TEXT_BOX (17)  TextBox 25             x=2.55 y=3.74 w=1.00 h=0.30  键 0
+  AUTO_SHAPE (1) Oval 26                x=4.32 y=3.79 w=0.20 h=0.20  
+  TEXT_BOX (17)  TextBox 27             x=4.62 y=3.74 w=0.60 h=0.30  L3
+  TEXT_BOX (17)  TextBox 28             x=0.67 y=4.36 w=5.05 h=0.66  键号只活在一份预设里 —— 换手柄改的是预设，不是任何判定逻辑。 | 长按切视角键 1.5 秒（或 F1）可现场重绑，扫完直接生效。
+  AUTO_SHAPE (1) Rounded Rectangle 29   x=5.90 y=1.30 w=3.42 h=2.92  
+  AUTO_SHAPE (1) Rectangle 30           x=5.90 y=1.30 w=0.04 h=2.92  
+  TEXT_BOX (17)  TextBox 31             x=6.10 y=1.39 w=0.99 h=0.20  键号收敛成一份预设
+  TEXT_BOX (17)  TextBox 32             x=7.17 y=1.39 w=1.97 h=0.20  ControlProfile.cs
+  TEXT_BOX (17)  TextBox 33             x=6.12 y=1.63 w=3.04 h=2.50  // 认颜色，不认键号 | // 绿=前进 红=倒挡 黄=手刹 蓝=视角 | [Serializable] | public class ProfileData { |   public int buttonReverse = 9; |   public int buttonDrive = 3; |   public 
+
+===== SLIDE 4 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.50 w=8.70 h=0.42  手柄适配：把模拟量翻译成驾驶
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.93 w=8.70 h=0.24  一根摇杆两个轴，要同时扛住方向盘和油门刹车 —— 这中间有三道坎
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.28 w=2.75 h=1.80  
+  AUTO_SHAPE (1) Oval 5                 x=0.86 y=1.45 w=0.28 h=0.28  
+  TEXT_BOX (17)  TextBox 6              x=0.86 y=1.47 w=0.28 h=0.26  1
+  TEXT_BOX (17)  TextBox 7              x=1.27 y=1.46 w=2.05 h=0.24  中位漂移
+  TEXT_BOX (17)  TextBox 8              x=0.92 y=1.83 w=2.35 h=0.20  PS2 摇杆的中位天生偏 10%，
+  TEXT_BOX (17)  TextBox 9              x=0.92 y=2.04 w=2.35 h=0.20  硬写 512 的话，手不碰也会
+  TEXT_BOX (17)  TextBox 10             x=0.92 y=2.25 w=2.35 h=0.20  一直往一边跑。
+  AUTO_SHAPE (1) Rounded Rectangle 11   x=0.92 y=2.50 w=2.25 h=0.42  
+  TEXT_BOX (17)  TextBox 12             x=1.00 y=2.52 w=2.10 h=0.38  上电采样 2 秒取均值当中位
+  AUTO_SHAPE (1) Rounded Rectangle 13   x=3.62 y=1.28 w=2.75 h=1.80  
+  AUTO_SHAPE (1) Oval 14                x=3.81 y=1.45 w=0.28 h=0.28  
+  TEXT_BOX (17)  TextBox 15             x=3.81 y=1.47 w=0.28 h=0.26  2
+  TEXT_BOX (17)  TextBox 16             x=4.22 y=1.46 w=2.05 h=0.24  斜推比正推小
+  TEXT_BOX (17)  TextBox 17             x=3.88 y=1.83 w=2.35 h=0.20  摇杆是个圆，斜着推对角，
+  TEXT_BOX (17)  TextBox 18             x=3.88 y=2.04 w=2.35 h=0.20  轴读数是 0.7 而不是 1。
+  TEXT_BOX (17)  TextBox 19             x=3.88 y=2.25 w=2.35 h=0.20  死区还会吞掉小角度。
+  AUTO_SHAPE (1) Rounded Rectangle 20   x=3.88 y=2.50 w=2.25 h=0.42  
+  TEXT_BOX (17)  TextBox 21             x=3.96 y=2.52 w=2.10 h=0.38  按可行行程归一化 + 死区外重映射
+  AUTO_SHAPE (1) Rounded Rectangle 22   x=6.58 y=1.28 w=2.75 h=1.80  
+  AUTO_SHAPE (1) Oval 23                x=6.77 y=1.45 w=0.28 h=0.28  
+  TEXT_BOX (17)  TextBox 24             x=6.77 y=1.47 w=0.28 h=0.26  3
+  TEXT_BOX (17)  TextBox 25             x=7.18 y=1.46 w=2.05 h=0.24  抖动与误触
+  TEXT_BOX (17)  TextBox 26             x=6.83 y=1.83 w=2.35 h=0.20  8 位 ADC 读数会跳，机械键
+  TEXT_BOX (17)  TextBox 27             x=6.83 y=2.04 w=2.35 h=0.20  按下也会弹跳几毫秒。
+  TEXT_BOX (17)  TextBox 28             x=6.83 y=2.25 w=2.35 h=0.20  直接读会一路火花。
+  AUTO_SHAPE (1) Rounded Rectangle 29   x=6.83 y=2.50 w=2.25 h=0.42  
+  TEXT_BOX (17)  TextBox 30             x=6.91 y=2.52 w=2.10 h=0.38  死区 8% 掐掉中位抖动，档位只认边沿
+  TEXT_BOX (17)  TextBox 31             x=0.67 y=3.20 w=4.35 h=0.22  每个物理量都映射成一个游戏内变量，而不是一个布尔事件
+  AUTO_SHAPE (1) Rectangle 32           x=0.67 y=3.46 w=4.35 h=0.30  
+  TEXT_BOX (17)  TextBox 33             x=0.80 y=3.51 w=1.10 h=0.20  物理输入
+  TEXT_BOX (17)  TextBox 34             x=1.85 y=3.51 w=1.20 h=0.20  游戏内变量
+  TEXT_BOX (17)  TextBox 35             x=3.02 y=3.51 w=1.50 h=0.20  范围 / 状态
+  AUTO_SHAPE (1) Rectangle 36           x=0.67 y=3.76 w=4.35 h=0.34  
+  TEXT_BOX (17)  TextBox 37             x=0.80 y=3.83 w=1.00 h=0.20  摇杆 X 轴
+  TEXT_BOX (17)  TextBox 38             x=1.85 y=3.83 w=1.15 h=0.20  转向角
+  TEXT_BOX (17)  TextBox 39             x=3.02 y=3.83 w=1.90 h=0.20  −35° ~ +35°
+  AUTO_SHAPE (1) Rectangle 40           x=0.67 y=4.10 w=4.35 h=0.34  
+  TEXT_BOX (17)  TextBox 41             x=0.80 y=4.17 w=1.00 h=0.20  摇杆 Y 轴
+  TEXT_BOX (17)  TextBox 42             x=1.85 y=4.17 w=1.15 h=0.20  油门 / 刹车
+  TEXT_BOX (17)  TextBox 43             x=3.02 y=4.17 w=1.90 h=0.20  0 ~ 1（同一根轴两头用）
+  AUTO_SHAPE (1) Rectangle 44           x=0.67 y=4.44 w=4.35 h=0.34  
+  TEXT_BOX (17)  TextBox 45             x=0.80 y=4.51 w=1.00 h=0.20  四颗按键
+  TEXT_BOX (17)  TextBox 46             x=1.85 y=4.51 w=1.15 h=0.20  挡位 / 手刹 / 视角
+  TEXT_BOX (17)  TextBox 47             x=3.02 y=4.51 w=1.90 h=0.20  R / N / 1 · 锁止 · 两档
+  AUTO_SHAPE (1) Rounded Rectangle 48   x=5.20 y=3.20 w=4.13 h=2.00  
+  AUTO_SHAPE (1) Rectangle 49           x=5.20 y=3.20 w=0.04 h=2.00  
+  TEXT_BOX (17)  TextBox 50             x=5.40 y=3.29 w=2.29 h=0.20  中位校准 → 归一化 → 死区
+  TEXT_BOX (17)  TextBox 51             x=7.77 y=3.29 w=1.38 h=0.20  CarInput.cs
+  TEXT_BOX (17)  TextBox 52             x=5.42 y=3.53 w=3.75 h=1.58  // 1) 静止取均值当 0 | _centerX = Σraw / 帧数;   // 2 秒窗口 | // 2) 减中位 + 按可行行程归一化 | float v = raw - center; | float range = v >= 0 ? 1-center : center; | v = Clamp(v / r
+
+===== SLIDE 5 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.54 w=8.00 h=0.39  所有按键的绑定与调配
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.97 w=8.00 h=0.21  功能名对四种输入；键号只活在一份数据里，不散在代码各处
+  AUTO_SHAPE (1) Rectangle 4            x=0.67 y=1.40 w=4.10 h=0.30  
+  TEXT_BOX (17)  TextBox 5              x=0.89 y=1.46 w=1.05 h=0.20  功能
+  TEXT_BOX (17)  TextBox 6              x=2.08 y=1.46 w=1.05 h=0.20  四键板
+  TEXT_BOX (17)  TextBox 7              x=3.12 y=1.46 w=1.05 h=0.20  Xbox
+  TEXT_BOX (17)  TextBox 8              x=3.92 y=1.46 w=1.05 h=0.20  键盘
+  AUTO_SHAPE (1) Rounded Rectangle 9    x=0.67 y=1.76 w=4.10 h=0.38  
+  AUTO_SHAPE (1) Rectangle 10           x=0.67 y=1.76 w=0.04 h=0.38  
+  TEXT_BOX (17)  TextBox 11             x=0.89 y=1.86 w=1.05 h=0.20  1 前进挡
+  TEXT_BOX (17)  TextBox 12             x=2.08 y=1.86 w=1.05 h=0.20  键 3
+  TEXT_BOX (17)  TextBox 13             x=3.12 y=1.86 w=1.05 h=0.20  A
+  TEXT_BOX (17)  TextBox 14             x=3.92 y=1.86 w=0.85 h=0.20  1
+  AUTO_SHAPE (1) Rounded Rectangle 15   x=0.67 y=2.42 w=4.10 h=0.38  
+  AUTO_SHAPE (1) Rectangle 16           x=0.67 y=2.42 w=0.04 h=0.38  
+  TEXT_BOX (17)  TextBox 17             x=0.89 y=2.52 w=1.05 h=0.20  R 倒挡
+  TEXT_BOX (17)  TextBox 18             x=2.08 y=2.52 w=1.05 h=0.20  键 9
+  TEXT_BOX (17)  TextBox 19             x=3.12 y=2.52 w=1.05 h=0.20  B
+  TEXT_BOX (17)  TextBox 20             x=3.92 y=2.52 w=0.85 h=0.20  R
+  AUTO_SHAPE (1) Rounded Rectangle 21   x=0.67 y=3.08 w=4.10 h=0.38  
+  AUTO_SHAPE (1) Rectangle 22           x=0.67 y=3.08 w=0.04 h=0.38  
+  TEXT_BOX (17)  TextBox 23             x=0.89 y=3.18 w=1.05 h=0.20  手刹
+  TEXT_BOX (17)  TextBox 24             x=2.08 y=3.18 w=1.05 h=0.20  键 6
+  TEXT_BOX (17)  TextBox 25             x=3.12 y=3.18 w=1.05 h=0.20  Y
+  TEXT_BOX (17)  TextBox 26             x=3.92 y=3.18 w=0.85 h=0.20  空格/G
+  AUTO_SHAPE (1) Rounded Rectangle 27   x=0.67 y=3.74 w=4.10 h=0.38  
+  AUTO_SHAPE (1) Rectangle 28           x=0.67 y=3.74 w=0.04 h=0.38  
+  TEXT_BOX (17)  TextBox 29             x=0.89 y=3.84 w=1.05 h=0.20  切视角
+  TEXT_BOX (17)  TextBox 30             x=2.08 y=3.84 w=1.05 h=0.20  键 0
+  TEXT_BOX (17)  TextBox 31             x=3.12 y=3.84 w=1.05 h=0.20  L3
+  TEXT_BOX (17)  TextBox 32             x=3.92 y=3.84 w=0.85 h=0.20  Q
+  TEXT_BOX (17)  TextBox 40             x=0.67 y=4.30 w=4.10 h=0.66  改键不用改代码：长按 F1（或长按视角键 1.5 秒）进扫描， | 按顺序按 4 个键即重绑，Esc 取消；HUD 左下角实时显示当前这套绑定。
+  PICTURE (13)   Picture 41             x=5.15 y=1.42 w=4.18 h=2.17  
+  TEXT_BOX (17)  TextBox 42             x=5.15 y=3.69 w=4.18 h=0.42  CarInput.UpdateScan：扫到哪个键就写回哪一个动作，扫完直接生效
+  AUTO_SHAPE (1) Rounded Rectangle 43   x=5.15 y=4.30 w=4.18 h=0.86  
+  AUTO_SHAPE (1) Rectangle 44           x=5.15 y=4.30 w=0.04 h=0.86  
+  TEXT_BOX (17)  TextBox 45             x=5.38 y=4.42 w=3.80 h=0.20  为什么键号要能现场改
+  TEXT_BOX (17)  TextBox 46             x=5.38 y=4.66 w=3.82 h=0.44  同一块板子在不同电脑上会被枚举成不同键号，写死一份映射就必然翻车。
+
+===== SLIDE 6 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.54 w=8.00 h=0.39  教学关重写：从 A / B 路点到 6 步按键
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.97 w=8.00 h=0.21  把「会不会开」拆成 6 个必须真的做出来的动作
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.42 w=4.28 h=1.06  
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.42 w=0.04 h=1.06  
+  TEXT_BOX (17)  TextBox 6              x=0.89 y=1.53 w=3.90 h=0.24  旧机制：两个标记点
+  TEXT_BOX (17)  TextBox 7              x=0.89 y=1.80 w=3.90 h=0.62  车开进 A 点半径、再到 B 点半径就算过。 | 它考的是「会不会开过去」，跟按键一个都没关系。
+  AUTO_SHAPE (1) Rounded Rectangle 8    x=0.67 y=2.62 w=4.28 h=1.20  
+  AUTO_SHAPE (1) Rectangle 9            x=0.67 y=2.62 w=0.04 h=1.20  
+  TEXT_BOX (17)  TextBox 10             x=0.89 y=2.73 w=3.90 h=0.24  新机制：一张 6 步的步骤表
+  TEXT_BOX (17)  TextBox 11             x=0.89 y=3.00 w=3.90 h=0.76  挂 1 档 → 松手刹 → 给油起步 → 打方向 → 切视角 → 挂倒挡。 | 每步都读真实状态：挡位、手刹、车速、转向角，做出来才放行。
+  AUTO_SHAPE (1) Rounded Rectangle 12   x=0.67 y=3.96 w=4.28 h=1.12  
+  AUTO_SHAPE (1) Rectangle 13           x=0.67 y=3.96 w=0.04 h=1.12  
+  TEXT_BOX (17)  TextBox 14             x=0.89 y=4.07 w=3.90 h=0.24  开局先难住你
+  TEXT_BOX (17)  TextBox 15             x=0.89 y=4.34 w=3.90 h=0.68  出生在空挡 + 手刹拉着：不挂 1 档、不松手刹，油门给到底车也不动。 | 教学的第二步就是「把黄键按一下」。
+  PICTURE (13)   Picture 16             x=5.15 y=1.42 w=4.18 h=1.89  
+  TEXT_BOX (17)  TextBox 17             x=5.15 y=3.41 w=4.18 h=0.42  TutorialDirector.Steps：标题、讲解、判定条件都写在表里，加一步就是加一条
+
+===== SLIDE 7 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.54 w=8.00 h=0.39  跑出跑道：退回到 3 秒前，而不是重开一局
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.42 w=4.28 h=1.02  
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.42 w=0.04 h=1.02  
+  TEXT_BOX (17)  TextBox 6              x=0.89 y=1.53 w=3.90 h=0.24  记录
+  TEXT_BOX (17)  TextBox 7              x=0.89 y=1.80 w=3.90 h=0.58  每帧存（时间, 位置, 朝向），只留最近 5 秒； | 超出窗口的从表头丢掉，内存不涨。
+  AUTO_SHAPE (1) Rounded Rectangle 8    x=0.67 y=2.56 w=4.28 h=1.12  
+  AUTO_SHAPE (1) Rectangle 9            x=0.67 y=2.56 w=0.04 h=1.12  
+  TEXT_BOX (17)  TextBox 10             x=0.89 y=2.67 w=3.90 h=0.24  判定
+  TEXT_BOX (17)  TextBox 11             x=0.89 y=2.94 w=3.90 h=0.68  从车上方往下打一条 8 米射线，只认 Road 下的路面； | 打空、或掉出地图，连续 0.4 秒就认定出界。
+  AUTO_SHAPE (1) Rounded Rectangle 12   x=0.67 y=3.80 w=4.28 h=1.20  
+  AUTO_SHAPE (1) Rectangle 13           x=0.67 y=3.80 w=0.04 h=1.20  
+  TEXT_BOX (17)  TextBox 14             x=0.89 y=3.91 w=3.90 h=0.24  回退
+  TEXT_BOX (17)  TextBox 15             x=0.89 y=4.18 w=3.90 h=0.76  取「3 秒前」那一刻的采样点，WarpTo 回去：速度清零，挡位和手刹 | 保持不变，不用重新挂挡；回退后清空历史，避免连环回滚。
+  PICTURE (13)   Picture 17             x=5.15 y=1.42 w=4.18 h=2.38  
+  TEXT_BOX (17)  TextBox 18             x=5.15 y=3.90 w=4.18 h=0.42  OffTrackResetter：向下探针判定出界 + 取 3 秒前样本回滚
+  TEXT_BOX (17)  TextBox 19             x=5.15 y=4.46 w=4.18 h=0.80  为什么不直接重开关卡：科目二一圈好几分钟，出界就重来太重； | 退回 3 秒既保住了处罚（白跑三秒），也不打断这一圈的节奏。
+
+===== SLIDE 8 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.54 w=4.93 h=0.39  场景、操作与语音：支撑整场考试的三层
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.97 w=3.62 h=0.21  从一座园区，到一辆开得动的教练车，再到每一句提示
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.52 w=2.75 h=3.44  
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.52 w=2.75 h=0.04  
+  TEXT_BOX (17)  TextBox 6              x=0.92 y=1.76 w=0.58 h=0.27  场景
+  AUTO_SHAPE (1) Rectangle 7            x=0.92 y=2.08 w=2.25 h=0.01  
+  AUTO_SHAPE (1) Oval 8                 x=0.97 y=2.36 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 9              x=1.15 y=2.31 w=1.35 h=0.21  拼出一座城市场景
+  AUTO_SHAPE (1) Oval 10                x=0.97 y=2.70 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 11             x=1.15 y=2.64 w=1.91 h=0.21  道路 / 路口 / 拱桥
+  AUTO_SHAPE (1) Oval 12                x=0.97 y=3.03 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 13             x=1.15 y=2.98 w=1.91 h=0.21  建筑 / 树木 / 路牌
+  AUTO_SHAPE (1) Oval 14                x=0.97 y=3.36 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 15             x=1.15 y=3.31 w=1.35 h=0.21  锥桶与停放的车辆
+  AUTO_SHAPE (1) Rounded Rectangle 16   x=0.92 y=3.77 w=2.25 h=0.92  
+  TEXT_BOX (17)  TextBox 17             x=1.04 y=3.89 w=0.73 h=0.19  低多边形
+  TEXT_BOX (17)  TextBox 18             x=1.04 y=4.12 w=1.39 h=0.19  水泥灰地面、白线、
+  TEXT_BOX (17)  TextBox 19             x=1.04 y=4.33 w=1.78 h=0.19  黄黑反光锥 —— 和真实
+  TEXT_BOX (17)  TextBox 20             x=1.04 y=4.54 w=1.26 h=0.19  教练场同一个调子
+  AUTO_SHAPE (1) Rounded Rectangle 21   x=3.62 y=1.52 w=2.75 h=3.44  
+  AUTO_SHAPE (1) Rectangle 22           x=3.62 y=1.52 w=2.75 h=0.04  
+  TEXT_BOX (17)  TextBox 23             x=3.88 y=1.76 w=0.58 h=0.27  操作
+  AUTO_SHAPE (1) Rectangle 24           x=3.88 y=2.08 w=2.25 h=0.01  
+  AUTO_SHAPE (1) Oval 25                x=3.93 y=2.36 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 26             x=4.10 y=2.31 w=1.35 h=0.21  运动学自行车模型
+  AUTO_SHAPE (1) Oval 27                x=3.93 y=2.70 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 28             x=4.10 y=2.64 w=2.63 h=0.21  不依赖 WheelCollider
+  AUTO_SHAPE (1) Oval 29                x=3.93 y=3.03 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 30             x=4.10 y=2.98 w=1.91 h=0.21  油门 / 刹车 / 手刹
+  AUTO_SHAPE (1) Oval 31                x=3.93 y=3.36 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 32             x=4.10 y=3.31 w=1.91 h=0.21  三挡：R / N / 1
+  AUTO_SHAPE (1) Rounded Rectangle 33   x=3.88 y=3.77 w=2.25 h=0.92  
+  TEXT_BOX (17)  TextBox 34             x=4.00 y=3.89 w=2.70 h=0.19  为什么不用 WheelCollider
+  TEXT_BOX (17)  TextBox 35             x=4.00 y=4.12 w=1.65 h=0.19  它靠物理模拟，低速下会
+  TEXT_BOX (17)  TextBox 36             x=4.00 y=4.33 w=1.78 h=0.19  抖、会打滑。而科目二只有
+  TEXT_BOX (17)  TextBox 37             x=4.00 y=4.54 w=1.78 h=0.19  20 km/h，必须跟手
+  AUTO_SHAPE (1) Rounded Rectangle 38   x=6.58 y=1.52 w=2.75 h=3.44  
+  AUTO_SHAPE (1) Rectangle 39           x=6.58 y=1.52 w=2.75 h=0.04  
+  TEXT_BOX (17)  TextBox 40             x=6.83 y=1.76 w=0.58 h=0.27  语音
+  AUTO_SHAPE (1) Rectangle 41           x=6.83 y=2.08 w=2.25 h=0.01  
+  AUTO_SHAPE (1) Oval 42                x=6.89 y=2.36 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 43             x=7.06 y=2.31 w=1.35 h=0.21  17 条语音引导
+  AUTO_SHAPE (1) Oval 44                x=6.89 y=2.70 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 45             x=7.06 y=2.64 w=2.20 h=0.21  教学六步 + 五项 + 完成
+  AUTO_SHAPE (1) Oval 46                x=6.89 y=3.03 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 47             x=7.06 y=2.98 w=1.35 h=0.21  10 种车辆音效
+  AUTO_SHAPE (1) Oval 48                x=6.89 y=3.36 w=0.06 h=0.06  
+  TEXT_BOX (17)  TextBox 49             x=7.06 y=3.31 w=1.06 h=0.21  底部同步字幕
+  AUTO_SHAPE (1) Rounded Rectangle 50   x=6.83 y=3.77 w=2.25 h=0.92  
+  TEXT_BOX (17)  TextBox 51             x=6.96 y=3.89 w=1.39 h=0.19  运行期自建音频总线
+  TEXT_BOX (17)  TextBox 52             x=6.96 y=4.12 w=1.39 h=0.19  不往场景里挂组件，
+  TEXT_BOX (17)  TextBox 53             x=6.96 y=4.33 w=1.52 h=0.19  场景文件零改动，多人
+  TEXT_BOX (17)  TextBox 54             x=6.96 y=4.54 w=1.39 h=0.19  协作时不会互相覆盖
+
+===== SLIDE 9 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.50 w=8.70 h=0.42  一局跑通的顺序：教学 → 五项 → 结算
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.93 w=8.70 h=0.24  教学和考试在同一张地图上连着跑；跑完不跳回标题页，停在一张成绩单上
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 6              x=0.82 y=1.42 w=0.60 h=0.20  01
+  TEXT_BOX (17)  TextBox 7              x=0.82 y=1.63 w=1.86 h=0.22  按键教学 · 6 步
+  TEXT_BOX (17)  TextBox 8              x=0.82 y=1.90 w=1.84 h=0.64  挂挡 / 手刹 / 油门 / 方向 / 切视角 / 倒挡，每一步都得真按出来
+  AUTO_SHAPE (1) Rounded Rectangle 9    x=2.86 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 10           x=2.86 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 11             x=3.01 y=1.42 w=0.60 h=0.20  02
+  TEXT_BOX (17)  TextBox 12             x=3.01 y=1.63 w=1.86 h=0.22  五项科目二
+  TEXT_BOX (17)  TextBox 13             x=3.01 y=1.90 w=1.84 h=0.64  倒库 → 侧方 → 坡道 → 直角 → 曲线，按顺序推进，每项停稳才放行
+  AUTO_SHAPE (1) Rounded Rectangle 14   x=5.05 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 15           x=5.05 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 16             x=5.20 y=1.42 w=0.60 h=0.20  03
+  TEXT_BOX (17)  TextBox 17             x=5.20 y=1.63 w=1.86 h=0.22  结算成绩单
+  TEXT_BOX (17)  TextBox 18             x=5.20 y=1.90 w=1.84 h=0.64  用时、碰倒锥桶，两行数字摊开，全屏压暗只留这张卡
+  AUTO_SHAPE (1) Rounded Rectangle 19   x=7.24 y=1.28 w=2.06 h=1.32  
+  AUTO_SHAPE (1) Rectangle 20           x=7.24 y=1.28 w=2.06 h=0.05  
+  TEXT_BOX (17)  TextBox 21             x=7.39 y=1.42 w=0.60 h=0.20  04
+  TEXT_BOX (17)  TextBox 22             x=7.39 y=1.63 w=1.86 h=0.22  教学自动接考
+  TEXT_BOX (17)  TextBox 23             x=7.39 y=1.90 w=1.84 h=0.64  第 6 步一完成就 TP 到考试起点，不重载场景、不等语音播完
+  AUTO_SHAPE (1) Rounded Rectangle 24   x=0.67 y=2.80 w=4.30 h=2.40  
+  TEXT_BOX (17)  TextBox 25             x=0.92 y=2.96 w=3.80 h=0.24  为什么教学和考试连着跑
+  AUTO_SHAPE (1) Rectangle 26           x=0.94 y=3.40 w=0.05 h=0.12  
+  TEXT_BOX (17)  TextBox 27             x=1.08 y=3.34 w=3.66 h=0.28  同一张地图、同一辆车：教学与考试共用一套物理与判定
+  AUTO_SHAPE (1) Rectangle 28           x=0.94 y=3.75 w=0.05 h=0.12  
+  TEXT_BOX (17)  TextBox 29             x=1.08 y=3.70 w=3.66 h=0.28  不重载场景：省一次加载，也省一次黑屏
+  AUTO_SHAPE (1) Rectangle 30           x=0.94 y=4.11 w=0.05 h=0.12  
+  TEXT_BOX (17)  TextBox 31             x=1.08 y=4.06 w=3.66 h=0.28  控制权立刻交回玩家：不用等语音播完
+  AUTO_SHAPE (1) Rectangle 32           x=0.92 y=4.46 w=3.80 h=0.01  
+  TEXT_BOX (17)  TextBox 33             x=0.92 y=4.60 w=3.82 h=0.50  所以第 6 步一完成，车就被放到考试起点，接着跑第一项。
+  AUTO_SHAPE (1) Rounded Rectangle 34   x=5.15 y=2.80 w=4.15 h=2.40  
+  AUTO_SHAPE (1) Rectangle 35           x=5.15 y=2.80 w=0.04 h=2.40  
+  TEXT_BOX (17)  TextBox 36             x=5.35 y=2.89 w=1.53 h=0.20  教学完成即抛事件，考试接住开考
+  TEXT_BOX (17)  TextBox 37             x=6.96 y=2.89 w=2.16 h=0.20  Km2RouteDirector.cs
+  TEXT_BOX (17)  TextBox 38             x=5.37 y=3.13 w=3.77 h=1.98  // TutorialDirector：第 6 步完成即抛事件 | public static event Action Completed; | // Km2RouteDirector 接住 | void OnTutorialCompleted() { |   if (!teleportOnTutorialCompl
+
+===== SLIDE 10 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.50 w=8.70 h=0.42  结束不是黑屏：一张成绩单收尾
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.93 w=8.70 h=0.24  跑完最后一项就冻结车辆，把这一圈的数字摊开给玩家看
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.28 w=3.95 h=2.62  
+  AUTO_SHAPE (1) Rounded Rectangle 5    x=1.00 y=1.52 w=3.28 h=2.14  
+  TEXT_BOX (17)  TextBox 6              x=1.22 y=1.68 w=2.90 h=0.24  科目二完成 · 跑完一圈
+  TEXT_BOX (17)  TextBox 7              x=1.22 y=2.04 w=1.30 h=0.22  用时
+  TEXT_BOX (17)  TextBox 8              x=2.55 y=2.03 w=1.50 h=0.24  1:42.6
+  TEXT_BOX (17)  TextBox 9              x=1.22 y=2.34 w=1.30 h=0.22  碰倒锥桶
+  TEXT_BOX (17)  TextBox 10             x=2.55 y=2.33 w=1.50 h=0.24  2 个
+  AUTO_SHAPE (1) Rectangle 11           x=1.22 y=2.66 w=2.85 h=0.01  
+  TEXT_BOX (17)  TextBox 12             x=1.22 y=2.82 w=2.85 h=0.20  本关到此结束
+  TEXT_BOX (17)  TextBox 13             x=1.22 y=3.18 w=2.90 h=0.34  没有按键能重开这一局
+  TEXT_BOX (17)  TextBox 14             x=0.67 y=4.06 w=3.95 h=0.80  结算页：全屏压暗 + 居中卡片，只留用时与锥桶两行数字，不再给别的选择。
+  AUTO_SHAPE (1) Rounded Rectangle 15   x=4.85 y=1.28 w=4.48 h=1.95  
+  AUTO_SHAPE (1) Rectangle 16           x=4.85 y=1.28 w=0.04 h=1.95  
+  TEXT_BOX (17)  TextBox 17             x=5.05 y=1.37 w=2.15 h=0.20  摘掉输入源就等于踩死刹车
+  TEXT_BOX (17)  TextBox 18             x=7.28 y=1.37 w=1.87 h=0.20  CarController.cs
+  TEXT_BOX (17)  TextBox 19             x=5.07 y=1.61 w=4.10 h=1.53  void Update() { |   if (_driving == null) return;  // 车彻底不动 |   UpdateSteering(dt); |   UpdateSpeed(dt); |   UpdatePose(dt); | } | // 结算时 SetDrivingInput(null) 
+  AUTO_SHAPE (1) Rounded Rectangle 20   x=4.85 y=3.40 w=4.48 h=1.26  
+  TEXT_BOX (17)  TextBox 21             x=5.08 y=3.55 w=4.00 h=0.22  数字不新开一套统计
+  TEXT_BOX (17)  TextBox 22             x=5.08 y=3.84 w=4.02 h=0.72  锥桶来自 ConeKnock.Knocked 事件；用时就是 BeginExam 与 Finish 两个时间戳相减，不另存计数器。
+
+===== SLIDE 11 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.50 w=8.70 h=0.42  怎么保证它不坏：两套 Play 模式自检
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.93 w=8.70 h=0.24  真进 Play 跑一遍，出错就返回失败码 —— 不靠人眼盯
+  AUTO_SHAPE (1) Rounded Rectangle 4    x=0.67 y=1.28 w=4.30 h=1.28  
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.28 w=0.04 h=1.28  
+  TEXT_BOX (17)  TextBox 6              x=0.92 y=1.43 w=3.85 h=0.22  音频自检 · AudioSmokeTest
+  TEXT_BOX (17)  TextBox 7              x=0.92 y=1.73 w=3.86 h=0.75  27 个音频资源（17 条语音 + 10 种音效）逐个 Resources.Load，查是否非静音、时长是否够；进 Play 再确认总线已建、语音在播、车辆音效挂上，播放期错误 0 条才算 PASS。
+  AUTO_SHAPE (1) Rounded Rectangle 8    x=0.67 y=2.72 w=4.30 h=1.28  
+  AUTO_SHAPE (1) Rectangle 9            x=0.67 y=2.72 w=0.04 h=1.28  
+  TEXT_BOX (17)  TextBox 10             x=0.92 y=2.87 w=3.85 h=0.22  流程自检 · FlowSmokeTest
+  TEXT_BOX (17)  TextBox 11             x=0.92 y=3.17 w=3.86 h=0.75  开考 → 强制结算，逐项断言：车能不能开、冻结有没有生效、用时与锥桶计数是否落账。两项都真进 Play，不在编辑器里假装通过；失败就返回非 0 退出码，CI 也能直接判。
+  AUTO_SHAPE (1) Rounded Rectangle 12   x=0.67 y=4.16 w=4.30 h=0.80  
+  TEXT_BOX (17)  TextBox 13             x=0.90 y=4.26 w=3.90 h=0.62  另附两份文档：音频系统说明.md（key 表 · 触发点） | 场景流程说明.md（流程 · 结束状态 · 自检命令）
+  AUTO_SHAPE (1) Rounded Rectangle 14   x=5.15 y=1.28 w=4.15 h=2.10  
+  AUTO_SHAPE (1) Rectangle 15           x=5.15 y=1.28 w=0.04 h=2.10  
+  TEXT_BOX (17)  TextBox 16             x=5.35 y=1.37 w=1.82 h=0.20  域重载后靠 SessionState 接着跑
+  TEXT_BOX (17)  TextBox 17             x=7.25 y=1.37 w=1.87 h=0.20  FlowSmokeTest.cs
+  TEXT_BOX (17)  TextBox 18             x=5.37 y=1.61 w=3.77 h=1.68  // 域重载会清空静态字段 | SessionState.SetString( |   "FlowSmoke.Phase", "Running"); | // 重进 Play 后把 update 重新挂回 | [InitializeOnLoadMethod] | static void Boot() { |   Edi
+  AUTO_SHAPE (1) Rounded Rectangle 19   x=5.15 y=3.52 w=4.15 h=1.44  
+  TEXT_BOX (17)  TextBox 20             x=5.38 y=3.66 w=3.70 h=0.22  踩过的坑：域重载会把自检清空
+  TEXT_BOX (17)  TextBox 21             x=5.38 y=3.96 w=3.72 h=0.92  进 Play 触发一次域重载，监视脚本的静态字段当场清空、挂在 update 上的委托也断了，自检就卡死在一句日志上。改成 SessionState + InitializeOnLoadMethod + 看门狗才稳定。
+
+===== SLIDE 12 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  TEXT_BOX (17)  TextBox 2              x=0.67 y=0.54 w=8.00 h=0.39  演示视频：把六个动作走一遍
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.97 w=8.00 h=0.21  4 分 06 秒真实录屏（编辑器 + 游戏画面），点击画面即可播放
+  MEDIA (16)     demo.mp4               x=1.20 y=1.30 w=7.60 h=4.01  
+  TEXT_BOX (17)  TextBox 5              x=1.20 y=5.36 w=7.60 h=0.22  原始录屏 1.36 GB / 2560×1352 / 60fps；这里压到 1080p 30fps（22 MB），PPT 内直接播放，不依赖外部文件。
+
+===== SLIDE 13 layout= Blank
+  AUTO_SHAPE (1) Rectangle 1            x=0.00 y=0.00 w=10.00 h=5.62  
+  AUTO_SHAPE (1) Rectangle 2            x=0.67 y=0.75 w=0.58 h=0.04  
+  TEXT_BOX (17)  TextBox 3              x=0.67 y=0.95 w=5.00 h=0.42  汇报到这里
+  TEXT_BOX (17)  TextBox 4              x=0.67 y=1.52 w=2.60 h=0.24  做完了
+  AUTO_SHAPE (1) Rectangle 5            x=0.67 y=1.82 w=2.60 h=0.01  
+  AUTO_SHAPE (1) Rectangle 6            x=0.67 y=2.04 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 7              x=0.81 y=1.98 w=2.42 h=0.22  五个考点在同一场景跑通
+  AUTO_SHAPE (1) Rectangle 8            x=0.67 y=2.42 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 9              x=0.81 y=2.36 w=2.42 h=0.22  两项入库改成硬判定
+  AUTO_SHAPE (1) Rectangle 10           x=0.67 y=2.80 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 11             x=0.81 y=2.74 w=2.42 h=0.22  手柄适配：三道坎 + 映射表
+  AUTO_SHAPE (1) Rectangle 12           x=0.67 y=3.18 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 13             x=0.81 y=3.12 w=2.42 h=0.22  坡道从穿模到能真的爬
+  TEXT_BOX (17)  TextBox 14             x=3.69 y=1.52 w=2.60 h=0.24  验过了
+  AUTO_SHAPE (1) Rectangle 15           x=3.69 y=1.82 w=2.60 h=0.01  
+  AUTO_SHAPE (1) Rectangle 16           x=3.69 y=2.04 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 17             x=3.83 y=1.98 w=2.42 h=0.22  20 个库位判定用例
+  AUTO_SHAPE (1) Rectangle 18           x=3.69 y=2.42 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 19             x=3.83 y=2.36 w=2.42 h=0.22  Play 模式两项自动自检
+  AUTO_SHAPE (1) Rectangle 20           x=3.69 y=2.80 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 21             x=3.83 y=2.74 w=2.42 h=0.22  编译零错误零警告
+  AUTO_SHAPE (1) Rectangle 22           x=3.69 y=3.18 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 23             x=3.83 y=3.12 w=2.42 h=0.22  音频资源 27 个全通过
+  TEXT_BOX (17)  TextBox 24             x=6.71 y=1.52 w=2.60 h=0.24  还没定
+  AUTO_SHAPE (1) Rectangle 25           x=6.71 y=1.82 w=2.60 h=0.01  
+  AUTO_SHAPE (1) Rectangle 26           x=6.71 y=2.04 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 27             x=6.85 y=1.98 w=2.42 h=0.22  车头是否需要朝外
+  AUTO_SHAPE (1) Rectangle 28           x=6.71 y=2.42 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 29             x=6.85 y=2.36 w=2.42 h=0.22  库宽 2.62 m 是否放宽
+  AUTO_SHAPE (1) Rectangle 30           x=6.71 y=2.80 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 31             x=6.85 y=2.74 w=2.42 h=0.22  坡道 12–15 度偏陡
+  AUTO_SHAPE (1) Rectangle 32           x=6.71 y=3.18 w=0.03 h=0.14  
+  TEXT_BOX (17)  TextBox 33             x=6.85 y=3.12 w=2.42 h=0.22  压线是否要判罚
+  AUTO_SHAPE (1) Rounded Rectangle 34   x=0.67 y=3.72 w=8.70 h=1.14  
+  AUTO_SHAPE (1) Rectangle 35           x=0.67 y=3.72 w=0.04 h=1.14  
+  TEXT_BOX (17)  TextBox 36             x=0.87 y=3.81 w=6.08 h=0.20  判罚档位：改一个字段就换考核方式
+  TEXT_BOX (17)  TextBox 37             x=7.02 y=3.81 w=2.16 h=0.20  Km2RouteDirector.cs
+  TEXT_BOX (17)  TextBox 38             x=0.89 y=4.05 w=8.32 h=0.72  stages[0] 倒车入库  bayPointIndex = 2   // 四角 / 摆正 / 停稳 / 倒挡 | stages[1] 侧方停车  bayPointIndex = 2   // 同一套判定，共用一份代码 | stages[2] 坡道      bayPointIndex = -1  // 只判到点，不
+  TEXT_BOX (17)  TextBox 39             x=8.85 y=5.05 w=0.60 h=0.22  谢谢
